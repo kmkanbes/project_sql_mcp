@@ -7,8 +7,9 @@ spring:
   application:
     name: project-sql-mcp
   config:
-    # Uygulama ayarlari (git disi). Varsayilan: calisma klasorundeki config.json (IntelliJ: proje klasoru).
-    # Baska yol: PROJECT_SQL_CONFIG ortam degiskeni veya --spring.config.additional-location=file:<tam yol>/config.json
+    # Uygulama ayarlari (git disi). config.json calisma klasorunde, jar'in yaninda veya proje kokunde
+    # (jar build/libs altindaysa) aranir; bulunan yol PROJECT_SQL_CONFIG olarak verilir (bkz. AyarDosyasi).
+    # Baska yol: PROJECT_SQL_CONFIG ortam degiskeni.
     # JSON'da // yorum serbest; bicim: config.ornek.json
     import: optional:file:${PROJECT_SQL_CONFIG:./config.json}
   main:

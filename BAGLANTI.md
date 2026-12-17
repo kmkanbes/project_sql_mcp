@@ -6,18 +6,18 @@
 |---|---|---|
 | Kim başlatır | Siz (IntelliJ Run veya `java -jar`), istemci adrese bağlanır | İstemci (OpenCode vb.) Java sürecini kendisi açar ve kapatır |
 | Adres | `http://127.0.0.1:8091/mcp` (yalnız bu bilgisayar) | Yok |
-| Bağlantı bilgisi | Proje klasöründeki `config.json` (otomatik) | `config.json` (`--spring.config.additional-location`) |
+| Bağlantı bilgisi | Proje klasöründeki `config.json` (otomatik) | SQL MCP kökündeki `config.json` (otomatik, jar konumundan bulunur) |
 | Token | `project-sql-token.txt` otomatik oluşturulur | Gerekmez |
 | Ek olarak | Aynı portta REST: `POST /api/sql/...` | — |
 
 ## stdio ile bağlanma
 
-OpenCode için [stdio ayarına](OPENCODE.md#stdio-ile-bağlantı) geçin. stdio'da Java'yı istemci başlattığı için `config.json` tam yolla verilir ([config.ornek.json](config.ornek.json) şablonundan kopyalayın). Aşağıdaki diğer istemci örnekleri ayrıca test edilmedi.
+OpenCode için [stdio ayarına](OPENCODE.md#stdio-ile-bağlantı) geçin. stdio'da Java'yı istemci başlatsa da `config.json` ek parametre olmadan bulunur ([config.ornek.json](config.ornek.json) şablonundan kopyalayın): jar'ın yanındaki, jar `build/libs` altındaysa proje kökündeki dosya okunur. Göreli dosya yolları (`ciktiKlasoru`, `denetim.dosya`, `iliskiDosyasi`, `tokenDosyasi`) `config.json`'un bulunduğu klasöre göre çözülür. Aşağıdaki diğer istemci örnekleri ayrıca test edilmedi.
 
 Claude Code için SQL MCP kökünde PowerShell'den çalıştırın.
 
 ```powershell
-claude mcp add project-sql -- java -jar (Resolve-Path './build/libs/project-sql-mcp.jar').Path --stdio "--spring.config.additional-location=file:$((Resolve-Path './config.json').Path)"
+claude mcp add project-sql -- java -jar (Resolve-Path './build/libs/project-sql-mcp.jar').Path --stdio
 ```
 
 LM Studio ve `mcpServers` biçimini kullanan diğer istemcilerde `ProjectPath` yerine proje kökünün tam yolunu yazın.
@@ -28,8 +28,7 @@ LM Studio ve `mcpServers` biçimini kullanan diğer istemcilerde `ProjectPath` y
     "project-sql": {
       "command": "java",
       "args": [
-        "-jar", "ProjectPath/build/libs/project-sql-mcp.jar", "--stdio",
-        "--spring.config.additional-location=file:ProjectPath/config.json"
+        "-jar", "ProjectPath/build/libs/project-sql-mcp.jar", "--stdio"
       ]
     }
   }
@@ -134,11 +133,11 @@ Sonra sırayla:
 
 | Belirti | Neden / çözüm |
 |---|---|
-| `project-sql failed`, `Connection closed` (stdio) | JAR veya `config.json` yolu yanlış, `--stdio` eksik ya da `java` 21'den eski. Elle deneyin: `java -jar <jar> --kontrol postgre --spring.config.additional-location=file:<config.json>` |
+| `project-sql failed`, `Connection closed` (stdio) | JAR yolu yanlış, `config.json` SQL MCP kökünde değil, `--stdio` eksik ya da `java` 21'den eski. Elle deneyin: `java -jar <jar> --kontrol postgre` |
 | `UnsupportedClassVersionError` ... `class file version 65.0` (çalıştırırken) | Jar'ı çalıştıran Java 21'den eski. İstemci ayarında `java` yerine Java 21'in tam yolunu yazın, örnek `C:/Java/jdk-21/bin/java.exe` ([OPENCODE.md](OPENCODE.md#java-yolu-iş-yerinde-farklıysa)). |
 | `Unsupported class file major version 69` (derlerken) | Gradle Java 25 ile çalışıyor. `JAVA_HOME` (IntelliJ: Gradle JVM) Java 21 olmalı. |
 | `APPLICATION FAILED TO START` ... `project-sql` | `config.json` içinde yanlış yazılmış ayar adı veya geçersiz değer. Mesajdaki alan adını düzeltin. |
-| `AYAR_HATASI: ... baglanti bilgileri bos` | O hedefin adres/veritabanı/kullanıcı değeri boş: `config.json`'da doldurun. `Baglanilacak veritabani yok` ise `config.json` bulunamadı (yol / `--spring.config.additional-location`). |
+| `AYAR_HATASI: ... baglanti bilgileri bos` | O hedefin adres/veritabanı/kullanıcı değeri boş: `config.json`'da doldurun. `Baglanilacak veritabani yok` ise `config.json` bulunamadı (SQL MCP kökünde veya jar'ın yanında olmalı; başka yer için `PROJECT_SQL_CONFIG`). |
 | `401` (HTTP) | İstemcinin doğru `project-sql-token.txt` dosyasını okuduğunu doğrulayıp istemciyi yeniden başlatın. |
 | `403 ORIGIN_RED` | Tarayıcıdan gelen istekler kapalıdır; Postman/PowerShell veya MCP istemcisi kullanın. |
 | `Connection refused` (HTTP) | Sunucu çalışmıyor: `Test-NetConnection 127.0.0.1 -Port 8091` |

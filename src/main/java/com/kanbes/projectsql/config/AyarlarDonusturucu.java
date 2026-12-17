@@ -27,8 +27,8 @@ public final class AyarlarDonusturucu {
     public static Ayarlar donustur(ProjectSqlProperties p, Path kok) {
         if (p.hedefler() == null || p.hedefler().isEmpty()) {
             throw hata("Baglanilacak veritabani yok: config.json bulunamadi veya icindeki hedefler bos. "
-                    + "config.ornek.json dosyasini config.json olarak kopyalayip doldurun (stdio: "
-                    + "--spring.config.additional-location=file:<tam yol>/config.json).");
+                    + "config.ornek.json dosyasini proje kokunde (jar build/libs altindaysa) veya jar'in yaninda "
+                    + "config.json olarak kopyalayip doldurun; baska yer icin PROJECT_SQL_CONFIG.");
         }
         Map<String, Hedef> hedefler = new LinkedHashMap<>();
         p.hedefler().forEach((anahtar, deger) -> {

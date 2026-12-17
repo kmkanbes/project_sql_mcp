@@ -124,7 +124,7 @@ Sonuç tek dosyadır: `build/libs/project-sql-mcp.jar`. Çalıştırmak için Ja
 | `java -jar project-sql-mcp.jar --kontrol postgre` | Bağlanır, sürüm ve yetki uyarılarını yazar, çıkar |
 | `--token-olustur` / `--token-yenile` | HTTP token dosyasını oluşturur / yeniler, çıkar |
 
-Spring ayarları da argüman olarak verilebilir: `--server.port=8092`, `--spring.config.additional-location=file:./config.json`, `--project-sql.hedefler.postgre.sorgu-izni=false` (tek seferlik; kalıcı ayar `config.json`'dadır).
+Spring ayarları da argüman olarak verilebilir: `--server.port=8092`, `--project-sql.hedefler.postgre.sorgu-izni=false` (tek seferlik; kalıcı ayar `config.json`'dadır).
 
 ### Sybase jConnect
 
@@ -140,7 +140,7 @@ Uygulama ayarlarının **tamamı** proje klasöründeki `config.json` dosyasınd
 [config.ornek.json](config.ornek.json) dosyasını `config.json` adıyla kopyalayıp doldurun. Bütün alanlar orada açıklamalıdır. `//` ile yorum yazılabilir; alan adları camelCase (`izinliSemalar`, `sorguIzni`). Yanlış yazılmış bir ayar adı uygulamayı başlatmaz (sessizce yok sayılmaz). `config.json` bulunamazsa uygulama "Baglanilacak veritabani yok" hatasıyla durur. Ayar değişikliği için uygulamayı yeniden başlatın.
 
 - **IntelliJ / terminal:** proje klasöründeki `config.json` kendiliğinden okunur, ek parametre gerekmez.
-- **stdio (OpenCode, Claude Code):** Java'yı istemci kendi klasöründe başlatır. Komuta `--spring.config.additional-location=file:<tam yol>/config.json` ekleyin.
+- **stdio (OpenCode, Claude Code):** Java'yı istemci kendi klasöründe başlatsa da ek parametre gerekmez: jar'ın yanındaki, jar `build/libs` altındaysa proje kökündeki `config.json` okunur. Göreli dosya yolları (`ciktiKlasoru`, `denetim.dosya`, `iliskiDosyasi`, `tokenDosyasi`) `config.json`'un bulunduğu klasöre göre çözülür.
 - **Başka bir yol:** `PROJECT_SQL_CONFIG` ortam değişkeni.
 
 | `config.json` alanı | Varsayılan | Açıklama |

@@ -1,5 +1,6 @@
 package com.kanbes.projectsql.business;
 
+import com.kanbes.projectsql.config.AyarDosyasi;
 import com.kanbes.projectsql.config.ProjectSqlProperties;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -19,6 +20,7 @@ import java.security.SecureRandom;
 import java.util.HexFormat;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
 
 /** HTTP (REST ve MCP) icin Bearer anahtari. Deger yalniz yerel dosyada, sahibine ozel izinle tutulur. */
@@ -28,8 +30,8 @@ public class TokenServisi {
     private final Path dosya;
 
     @Autowired
-    public TokenServisi(ProjectSqlProperties ayarlar) {
-        this(Path.of(ayarlar.tokenDosyasi()));
+    public TokenServisi(ProjectSqlProperties ayarlar, Environment ortam) {
+        this(AyarDosyasi.kok(ortam).resolve(ayarlar.tokenDosyasi())); // goreli yol: config.json'un klasoru
     }
 
     public TokenServisi(Path dosya) {

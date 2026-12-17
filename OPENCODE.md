@@ -18,8 +18,7 @@
         "command": [
           "java", "-jar",
           "ProjectPath/build/libs/project-sql-mcp.jar",
-          "--stdio",
-          "--spring.config.additional-location=file:ProjectPath/config.json"
+          "--stdio"
         ]
       }
     }
@@ -27,7 +26,7 @@
 }
 ```
 
-stdio'da Java'yı OpenCode başlatır. Bağlantı bilgileri `config.json` içinden okunur ([config.ornek.json](config.ornek.json) şablonu). `config.json` içinde `ciktiKlasoru`, `denetim.dosya` ve `iliskiDosyasi` için tam yol verin; aksi halde bu dosyalar OpenCode'u açtığınız projenin klasörüne yazılır. Sorgu izni varsayılan kapalıdır: yalnız tablo keşfi yapılır ve `sql_sorgula` listede görünmez. Veri okumak için `config.json` içinde hedefe `"sorguIzni": true` ekleyin ([ayrıntı](README.md#sorgu-izni-varsayılan-kapalı)).
+stdio'da Java'yı OpenCode başlatır. Bağlantı bilgileri SQL MCP kökündeki `config.json` içinden okunur ([config.ornek.json](config.ornek.json) şablonu); komuta ayar dosyası yolu yazılmaz. Uygulama önce çalışma klasörüne, sonra jar'ın yanına bakar; jar `build/libs` altındaysa proje kökündeki `config.json`'u kullanır. Göreli dosya yolları (`ciktiKlasoru`, `denetim.dosya`, `iliskiDosyasi`, `tokenDosyasi`) `config.json`'un bulunduğu klasöre göre çözülür. Başka bir dosya için `PROJECT_SQL_CONFIG` ortam değişkeni kullanılabilir. Sorgu izni varsayılan kapalıdır: yalnız tablo keşfi yapılır ve `sql_sorgula` listede görünmez. Veri okumak için `config.json` içinde hedefe `"sorguIzni": true` ekleyin ([ayrıntı](README.md#sorgu-izni-varsayılan-kapalı)).
 
 ### Java yolu (iş yerinde farklıysa)
 
@@ -46,15 +45,14 @@ Komut bulunamazsa ya da sürüm 21'den eskiyse (`1.8`, `11`, `17` gibi), `comman
 ```json
 "command": [
   "C:/Java/jdk-21/bin/java.exe", "-jar",
-  "ProjectPath/build/libs/project-sql-mcp.jar", "--stdio",
-  "--spring.config.additional-location=file:ProjectPath/config.json"
+  "ProjectPath/build/libs/project-sql-mcp.jar", "--stdio"
 ]
 ```
 
 `JAVA_HOME` Java 21'i gösteriyorsa sabit yol yerine `"{env:JAVA_HOME}/bin/java.exe"` de yazılabilir. Yalnız OpenCode, `JAVA_HOME` tanımlı olarak başlatılmalıdır. Hangi yolu verirseniz verin, önce elle deneyin. Bağlantıyı yazıp çıkıyorsa OpenCode da aynı komutla çalışır:
 
 ```powershell
-& 'C:/Java/jdk-21/bin/java.exe' -jar 'ProjectPath/build/libs/project-sql-mcp.jar' --kontrol postgre '--spring.config.additional-location=file:ProjectPath/config.json'
+& 'C:/Java/jdk-21/bin/java.exe' -jar 'ProjectPath/build/libs/project-sql-mcp.jar' --kontrol postgre
 ```
 
 ### Yolları ortam değişkeninden okutma
@@ -72,8 +70,7 @@ Elle JSON düzenlemek istemezseniz SQL MCP kökünde çalıştırın. `$java` sa
 ```powershell
 $java = 'java'   # ornek: 'C:/Java/jdk-21/bin/java.exe'
 $jar = (Resolve-Path './build/libs/project-sql-mcp.jar').Path
-$config = (Resolve-Path './config.json').Path
-opencode mcp add --global project-sql -- $java -jar "$jar" --stdio "--spring.config.additional-location=file:$config"
+opencode mcp add --global project-sql -- $java -jar "$jar" --stdio
 ```
 
 Genel kayıt `%USERPROFILE%\.config\opencode\opencode.jsonc` içindedir. Proje bazında kayıt için `--global` seçeneğini kaldırıp komutu hedef proje dizininde çalıştırın.
@@ -127,7 +124,7 @@ OpenCode npm'de iki farklı paket adıyla yayınlanıyor:
   "mcp": {
     "project-sql": {
       "type": "local",
-      "command": ["java", "-jar", ".../project-sql-mcp.jar", "--stdio", "--spring.config.additional-location=file:.../config.json"],
+      "command": ["java", "-jar", ".../project-sql-mcp.jar", "--stdio"],
       "enabled": true
     }
   }

@@ -1,8 +1,10 @@
 package com.kanbes.projectsql;
 
 import com.kanbes.projectsql.cli.CalismaModu;
+import com.kanbes.projectsql.config.AyarDosyasi;
 import com.kanbes.projectsql.mcp.StdioMcpSunucusu;
 import java.io.PrintStream;
+import java.util.HashMap;
 import java.util.Map;
 import org.springframework.boot.Banner;
 import org.springframework.boot.SpringApplication;
@@ -30,9 +32,14 @@ public class ProjectSqlMcpApplication {
             return;
         }
         SpringApplication uygulama = new SpringApplication(ProjectSqlMcpApplication.class);
-        uygulama.setDefaultProperties(Map.of(
+        Map<String, Object> varsayilanlar = new HashMap<>(Map.of(
                 "calisma.mod", calisma.mod().name(),
                 "calisma.kontrol-hedefi", calisma.kontrolHedefi()));
+        // config.json calisma klasorunde, jar'in yaninda veya proje kokunde (jar build/libs altindaysa) aranir;
+        // PROJECT_SQL_CONFIG (ortam degiskeni / --PROJECT_SQL_CONFIG=) verilmisse o ustun gelir.
+        AyarDosyasi.bul().ifPresent(dosya ->
+                varsayilanlar.put(AyarDosyasi.DEGISKEN, dosya.toString().replace('\\', '/')));
+        uygulama.setDefaultProperties(varsayilanlar);
         if (calisma.mod() == CalismaModu.Mod.STDIO) {
             // stdout yalniz MCP iletilerine aittir; Spring gunlukleri ve kutuphane ciktilari stderr'e gider.
             PrintStream mcpCikisi = System.out;

@@ -31,7 +31,7 @@ public record CalismaModu(Mod mod, String kontrolHedefi, String[] springArgumanl
                     || args[i].equals("--port")) {
                 // Eski (0.1) surumun bayraklari: sessizce HTTP moduna dusmesin, istemci ayari guncellensin.
                 throw new IllegalArgumentException("'" + args[i] + "' artik kullanilmiyor. Ayar dosyasi icin "
-                        + "--spring.config.additional-location=file:<config.json> (proje klasorundeki config.json zaten "
+                        + "PROJECT_SQL_CONFIG ortam degiskeni (proje kokundeki config.json zaten "
                         + "okunur), stdio icin --stdio, port icin --server.port=8091. " + KULLANIM);
             }
             Mod yeni = switch (args[i]) {

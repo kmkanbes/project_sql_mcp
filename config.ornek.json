@@ -6,8 +6,9 @@
   //
   // Nereden okunur:
   //   - IntelliJ / terminal (HTTP): proje klasorundeki config.json kendiliginden okunur.
-  //   - OpenCode / Claude Code (stdio): Java'yi istemci baslattigi icin tam yol verilir:
-  //       java -jar ProjectPath/build/libs/project-sql-mcp.jar --stdio --spring.config.additional-location=file:ProjectPath/config.json
+  //   - OpenCode / Claude Code (stdio): ek parametre gerekmez; jar'in yanindaki veya (jar build/libs altindaysa)
+  //     proje kokundeki config.json okunur:  java -jar ProjectPath/build/libs/project-sql-mcp.jar --stdio
+  //   - Goreli dosya yollari (asagidaki dosya / klasor ayarlari) bu dosyanin klasorune gore cozulur.
   //   - Baska bir yol icin PROJECT_SQL_CONFIG ortam degiskeni.
   // Degisiklik icin uygulamayi (OpenCode'u) yeniden baslat.
 
