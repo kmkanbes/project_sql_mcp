@@ -56,6 +56,24 @@ class PostgresTest {
         return satirlar(servis.sorgula(null, sql, null)).getFirst().values().iterator().next();
     }
 
+    /** Eskiden MCP uctan uca testindeydi; araclar MCP'den cikinca servis uzerinden denetlenir. */
+    @Test
+    void semaVeTabloAktarimi() throws Exception {
+        var paket = servis.semaAktar(null, "trade", "postgre_demo", true);
+        var dizin = Path.of((String) paket.get("dizin"));
+        assertFalse(Files.exists(dizin.resolve("strateji")));
+        servis.tabloAktar(null, "trade", "strateji", (String) paket.get("paket"), true, false, null);
+        assertFalse(Files.exists(dizin.resolve("kullanici")));
+        assertTrue(Files.readString(dizin.resolve("strateji/strateji.md")).contains("| id |"));
+        assertTrue(Files.readString(dizin.resolve("iliskiler.md")).contains("strateji"));
+        assertFalse(Files.exists(dizin.resolve("yasak")));
+        assertFalse(Files.exists(dizin.resolve("kolonlar.parquet")));
+        assertFalse(Files.exists(dizin.resolve("indeksler.parquet")));
+        for (String ad : List.of("tablolar", "strateji/strateji", "strateji/kolonlar", "strateji/indeksler", "iliskiler")) {
+            assertTrue(Files.size(dizin.resolve(ad + ".parquet")) > 12);
+        }
+    }
+
     @Test
     void ddlVeBirlesikIliski() throws Exception {
         try (var c = pg.sahip(); var st = c.createStatement()) {

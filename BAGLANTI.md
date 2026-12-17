@@ -115,6 +115,24 @@ Hata yanıtı `{"kod":"...","mesaj":"..."}` biçimindedir (`SqlHatasi` → 400).
 
 [Şema ve tablo kaydetme seçenekleri](README.md#şema-kataloğu-ve-tablo-detayları) · [SQL üretme ve çalıştırma](README.md#sql-üretme-ve-çalıştırma) · [DDL dosyası oluşturma](README.md#tablo-ddl-ve-ilişkileri)
 
+## MCP'yi HTTP'den elle deneme (Postman)
+
+MCP ucu tektir: `POST http://127.0.0.1:8091/mcp`. Hangi işin yapılacağını gövdedeki JSON-RPC `method` (ve `tools/call` için `params.name`) belirler; yönlendirmeyi MCP SDK yapar, araç adı → servis eşlemesi `McpAraclari`'dadır. Sunucuyu Spring AI kurar ve durumsuz (oturumsuz) çalışır: `initialize` gerekmez.
+
+| Başlık | Değer |
+|---|---|
+| `Authorization` | `Bearer <project-sql-token.txt içeriği>` (Postman: Authorization → Bearer Token; Headers'a elle yazılırsa başına `Bearer ` eklenmeli) |
+| `Content-Type` | `application/json` |
+| `Accept` | `application/json, text/event-stream` (**zorunlu**; yoksa `400`) |
+
+`Origin` başlığı gönderilirse `403 ORIGIN_RED` döner (Postman masaüstü göndermez). `GET /mcp` → `405`.
+
+| Gövde | Sonuç |
+|---|---|
+| `{"jsonrpc":"2.0","id":1,"method":"tools/list"}` | Araç listesi |
+| `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"sql_tablolar","arguments":{"ara":"urun"}}}` | Araç çağrısı; sonuç `result.content[0].text`, hata ise `result.isError: true` |
+| `{"jsonrpc":"2.0","method":"notifications/initialized"}` | Bildirim (`id` yok) → `202`, gövdesiz |
+
 ## İlk deneme
 
 Asistana şunu yazın:
@@ -124,8 +142,10 @@ Asistana şunu yazın:
 Sonra sırayla:
 
 1. `sql_baglanti_kontrol` → gerçek bağlantı ve sürüm
-2. `sql_sema_aktar` → şemadaki tablolar ve ilişkiler
-3. `sql_tablo_aktar` → bir tablonun kolonları, indeksleri ve DDL taslağı
+2. `sql_tablolar` → izinli tablolar
+3. `sql_tablo_yapisi` → bir tablonun kolonları, anahtarları ve indeksleri
+
+Şema/tablo aktarımı (dosya paketi) MCP'de yoktur; [REST'ten](#rest-istekleri) `/api/sql/sema-aktar` ve `/api/sql/tablo-aktar` ile çalıştırılır.
 
 `sql_sorgula` yalnız `SELECT` / `WITH ... SELECT` kabul eder. Sınır verilmezse en fazla **100 satır** döner, hata vermez; yanıtta `kesildi: true` yazar. `en_fazla_satir` en fazla 1000'e kadar artırılabilir. Satırlar uzunsa 40.000 karakterlik çıktı sınırı daha önce devreye girebilir. Hepsi `application.yml` → `project-sql.sinirlar` altından ayarlanır. Sorgu izni varsayılan kapalıdır; kapalı hedefte `sql_sorgula` `SORGU_KAPALI` döner. [Nasıl açılır](README.md#sorgu-izni-varsayılan-kapalı)
 

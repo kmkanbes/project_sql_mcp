@@ -12,19 +12,19 @@ PostgreSQL ve Sybase veritabanlarını kodlama asistanına **yalnız okuma** iç
 
 ## Şema kataloğu ve tablo detayları
 
-Her iki servis de varsayılan olarak yalnızca JSON bilgi döndürür. `kaydet: true` verirsen yerel dosya üretir ve özet döner. Erişim denetimi ve mevcut denetim günlüğü her iki modda da çalışır.
+Bu iki iş **yalnız REST'tedir** (`/api/sql/sema-aktar`, `/api/sql/tablo-aktar`); model bağlamı doldurmasın diye MCP araç listesinde yoklar. Her iki servis de varsayılan olarak yalnızca JSON bilgi döndürür. `kaydet: true` verirsen yerel dosya üretir ve özet döner. Erişim denetimi ve mevcut denetim günlüğü her iki modda da çalışır.
 
 [REST uçları ve JSON gövdeleri](BAGLANTI.md#rest-istekleri)
 
 ### Yalnızca bilgi al
 
-Şema listesini almak için `sql_sema_aktar` çağır.
+Şema listesini almak için `POST /api/sql/sema-aktar` çağır.
 
 ```json
 {"hedef":"sybase","sema":"insan_kaynaklari"}
 ```
 
-Tek tablo için paket oluşturmadan `sql_tablo_aktar` çağır.
+Tek tablo için paket oluşturmadan `POST /api/sql/tablo-aktar` çağır.
 
 ```json
 {"hedef":"sybase","sema":"insan_kaynaklari","tablo":"personel"}
@@ -32,13 +32,13 @@ Tek tablo için paket oluşturmadan `sql_tablo_aktar` çağır.
 
 ### Yalnızca kullanacağın tabloları kaydet
 
-1. `sql_sema_aktar` ile katalog oluştur. Yanıttaki `paket` değerini sakla.
+1. `/api/sql/sema-aktar` ile katalog oluştur. Yanıttaki `paket` değerini sakla.
 
 ```json
 {"hedef":"sybase","sema":"insan_kaynaklari","takma_ad":"sybase_personel","kaydet":true}
 ```
 
-2. `sql_tablo_aktar` isteğinde örnek paket kimliğini gerçek değerle değiştir. Aynı kimlikle istediğin tabloları tek tek ekle. Diğer tablolar yalnızca katalogda görünür.
+2. `/api/sql/tablo-aktar` isteğinde örnek paket kimliğini gerçek değerle değiştir. Aynı kimlikle istediğin tabloları tek tek ekle. Diğer tablolar yalnızca katalogda görünür.
 
 ```json
 {"hedef":"sybase","sema":"insan_kaynaklari","paket":"aktarim-123456","tablo":"personel","kaydet":true}
@@ -46,7 +46,7 @@ Tek tablo için paket oluşturmadan `sql_tablo_aktar` çağır.
 
 ### Tüm detayları al
 
-`sql_tablo_aktar` ile tek çağrıda yeni bir katalog ve tüm tablo dosyalarını oluştur.
+`/api/sql/tablo-aktar` ile tek çağrıda yeni bir katalog ve tüm tablo dosyalarını oluştur.
 
 ```json
 {"hedef":"sybase","sema":"insan_kaynaklari","takma_ad":"sybase_personel","full":true,"kaydet":true}
@@ -86,13 +86,13 @@ Katmanlar yukarıdan aşağıya çağrılır; alt katman üsttekini bilmez.
 
 | Paket | Görev |
 |---|---|
-| `controller` | REST (`SqlRestController`), MCP HTTP (`McpController`), token yenileme, sorgu izni aç/kapat (`SorguIzniController`), hata yanıtları (`ApiHataYakalayici`), istek DTO'ları |
-| `mcp` | MCP araç tanımları (`McpAraclari`) ve stdio sunucusu; araçlar yalnız business servislerini çağırır |
+| `controller` | REST (`SqlRestController`), token yenileme, sorgu izni aç/kapat (`SorguIzniController`), hata yanıtları (`ApiHataYakalayici`), istek DTO'ları |
+| `mcp` | MCP araç tanımları (`McpAraclari`: araç adı → servis metodu), Spring AI'ye verilen araç listeleri ve ayarlar (`McpSunucuYapilandirmasi`), stdio taşıyıcısı (`StdioMcpSunucusu`). MCP sunucusunu ve `/mcp` ucunu **Spring AI** (`spring-ai-starter-mcp-server-webmvc`) kurar; projede MCP controller'ı yoktur. Araçlar yalnız business servislerini çağırır |
 | `business` | İş kuralları: `SqlSorguServisi`, `SemaAktarimServisi`, `SqlUretimServisi`, ortak akış `IslemYurutucu` (denetim kaydı, eş zamanlılık, hata çevirisi), `SorguIzniServisi`, `TokenServisi` |
 | `dao` | Veritabanına özgü SQL: `PostgresDao`, `SybaseDao`, ortak `VeritabaniDao`, `DaoFabrikasi` |
 | `jdbc` | Düz JDBC: sürücü seçimi ve bağlantı (`PostgresBaglantiAcici`, `SybaseBaglantiAcici`), bağlantı zaman aşımı, sorgu bekçisi |
 | `kural` | SQL ayrıştırma ve güvenlik kuralları (`SqlMetni`, `SqlKurallari`) |
-| `config` | `ProjectSqlProperties` (config.json), doğrulama, token filtresi, MCP HTTP bean'leri |
+| `config` | `ProjectSqlProperties` (config.json), doğrulama, token filtresi (`/mcp` dahil tüm HTTP istekleri) |
 | `model`, `hata`, `cli` | Ayar modeli ve tablo tanımı; `SqlHatasi`; komut satırı modları |
 
 JPA/Hibernate yoktur; veri erişimi düz JDBC'dir ve her çağrı kendi bağlantısını açıp kapatır (havuz yok).
@@ -202,7 +202,7 @@ Sorgu izni her hedef için ayrı tutulur ve **varsayılan olarak kapalıdır**. 
 
 | Her zaman açık | Yalnız sorgu izni açıkken |
 |---|---|
-| `sql_hedefleri`, `sql_baglanti_kontrol`, `sql_tablolar`, `sql_tablo_yapisi`, `sql_tablo_ddl`, `sql_sema_aktar`, `sql_tablo_aktar` (yalnız şema), `sql_uret` (SQL taslağı), `sql_kontrol` (çalıştırmadan denetim) | `sql_sorgula`. Kapalıyken bağlantı açılmadan `SORGU_KAPALI` döner. |
+| `sql_hedefleri`, `sql_baglanti_kontrol`, `sql_tablolar`, `sql_tablo_yapisi`, `sql_tablo_ddl`, `sql_uret` (SQL taslağı), `sql_kontrol` (çalıştırmadan denetim) | `sql_sorgula`. Kapalıyken bağlantı açılmadan `SORGU_KAPALI` döner. |
 
 Hiçbir hedefte izin yoksa `sql_sorgula` MCP araç listesinde hiç görünmez; model veri okumayı denemez. `sql_hedefleri` yanıtında her hedef için güncel `sorguIzni` değeri yazar.
 
@@ -253,8 +253,6 @@ Yanıt örneği: `{"hedefler":{"postgre":true,"sybase":false},"kalici":false,...
 
 | Araç | Açıklama |
 | --- | --- |
-| `sql_sema_aktar(hedef, sema, takma_ad, kaydet)` | Tablo listesi ve ilişkiler |
-| `sql_tablo_aktar(hedef, sema, tablo, paket, kaydet, full, takma_ad)` | Seçilen tablo veya tüm tablo detayları |
 | `sql_hedefleri()` | Tanımlı veritabanları, şemalar ve sınırlar. Bağlantı açmaz. |
 | `sql_baglanti_kontrol(hedef)` | Bağlanır; sürümü ve yetki uyarılarını döndürür |
 | `sql_tablolar(ara, hedef)` | İzinli tablo ve görünümler |

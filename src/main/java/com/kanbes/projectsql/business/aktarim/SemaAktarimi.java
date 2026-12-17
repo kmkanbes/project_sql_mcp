@@ -109,7 +109,7 @@ public final class SemaAktarimi {
         if (!full) tabloKontrol(tablo);
         if (!yaz && !full) return db.tabloTanimi(sema+"."+tablo, "aktarim");
         if (yaz && id == null) {
-            if (!full) throw new SqlHatasi("PAKET", "Once sql_sema_aktar ile paket olusturun");
+            if (!full) throw new SqlHatasi("PAKET", "Once /api/sql/sema-aktar ile paket olusturun");
             id = sema(db, kok, sema, takmaAd, true).get("paket").toString();
         }
         try {

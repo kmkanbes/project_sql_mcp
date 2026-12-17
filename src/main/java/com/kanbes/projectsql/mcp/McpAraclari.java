@@ -1,6 +1,5 @@
 package com.kanbes.projectsql.mcp;
 
-import com.kanbes.projectsql.business.SemaAktarimServisi;
 import com.kanbes.projectsql.business.SorguIzniServisi;
 import com.kanbes.projectsql.business.SqlSorguServisi;
 import com.kanbes.projectsql.business.SqlUretimServisi;
@@ -47,7 +46,11 @@ public class McpAraclari {
     private final List<Arac> hepsi;
     private final SorguIzniServisi sorguIzni;
 
-    public McpAraclari(SqlSorguServisi s, SemaAktarimServisi aktarim, SqlUretimServisi uretim, McpJsonMapper json,
+    /**
+     * Sema/tablo aktarimi (dosya paketi ureten sql_sema_aktar, sql_tablo_aktar) bilerek MCP'de yok: kullanici
+     * onlari REST'ten (/api/sql/sema-aktar, /api/sql/tablo-aktar) kendisi calistirir; model cagirip baglami doldurmasin.
+     */
+    public McpAraclari(SqlSorguServisi s, SqlUretimServisi uretim, McpJsonMapper json,
                        SorguIzniServisi sorguIzni) {
         this.sorguIzni = sorguIzni;
         Map<String, Object> hedef = alan("string", HEDEF);
@@ -64,23 +67,6 @@ public class McpAraclari {
                         + "hassas=true olan kolonlar sorguda adiyla kullanilamaz.",
                         sirali("tablo", alan("string", "tablo veya sema.tablo"), "hedef", hedef), List.of("tablo"),
                         a -> s.tabloYapisi(metin(a, "hedef"), metin(a, "tablo"))),
-                arac(json, "sql_sema_aktar", "Izinli semanin tablo listesini ve fiziksel iliskilerini getirir. Tablo detayi "
-                        + "okumaz. Yalniz acik istekle kaydet=true kullan.",
-                        sirali("hedef", hedef, "sema", alan("string", "Izinli sema adi"),
-                                "kaydet", alan("boolean", "Varsayilan false: sadece bilgi. true: sema paketi olustur."),
-                                "takma_ad", alan("string", "Klasor adi, ornek sybase_personel. Varsayilan veritabani adi, yoksa hedef adi.")),
-                        List.of("sema"), a -> aktarim.semaAktar(metin(a, "hedef"), metin(a, "sema"), metin(a, "takma_ad"),
-                                secenek(a, "kaydet"))),
-                arac(json, "sql_tablo_aktar", "Tek tabloyu veya full=true ile tum semayi getirir. Sadece acik istekle full "
-                        + "veya kaydet kullan.",
-                        sirali("hedef", hedef, "sema", alan("string", "Izinli sema adi"),
-                                "tablo", alan("string", "Semasiz tablo adi"),
-                                "kaydet", alan("boolean", "Varsayilan false. Tek tablo kaydi icin paket gerekir."),
-                                "full", alan("boolean", "Varsayilan false. true tum tablolari secer, tablo verme."),
-                                "takma_ad", alan("string", "Full yeni paket icin klasor adi"),
-                                "paket", alan("string", "sql_sema_aktar tarafindan verilen paket kimligi")),
-                        List.of("sema"), a -> aktarim.tabloAktar(metin(a, "hedef"), metin(a, "sema"), metin(a, "tablo"),
-                                metin(a, "paket"), secenek(a, "kaydet"), secenek(a, "full"), metin(a, "takma_ad"))),
                 arac(json, "sql_tablo_ddl", "Tablo DDL taslagi, indeksler ve izinli gelen/giden FK iliskileri. "
                         + "Yalniz kullanici isterse dosya ver. Dosya yazilirsa yalniz konumu ve uyarilar doner.",
                         sirali("tablo", alan("string", "tablo veya sema.tablo"), "hedef", hedef,
@@ -119,7 +105,7 @@ public class McpAraclari {
         sema.put("type", "object");
         sema.put("properties", alanlar);
         sema.put("required", zorunlu);
-        boolean dosyaYazabilir = ad.equals("sql_tablo_ddl") || ad.endsWith("_aktar");
+        boolean dosyaYazabilir = ad.equals("sql_tablo_ddl");
         Tool tool = Tool.builder(ad, sema).description(aciklama)
                 .annotations(ToolAnnotations.builder().readOnlyHint(!dosyaYazabilir).destructiveHint(false)
                         .openWorldHint(false).build())
@@ -158,14 +144,6 @@ public class McpAraclari {
     private static String metin(Map<String, Object> a, String ad) {
         Object d = a.get(ad);
         return d == null ? null : d.toString();
-    }
-
-    private static boolean secenek(Map<String, Object> a, String ad) {
-        Object deger = a.getOrDefault(ad, false);
-        if (deger instanceof Boolean b) {
-            return b;
-        }
-        throw new SqlHatasi("GECERSIZ_ALAN", ad + " true veya false olmali");
     }
 
     /** Sayilari metin olarak gonderen modeller icin donusum burada yapilir. */

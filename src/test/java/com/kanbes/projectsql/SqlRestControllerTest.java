@@ -49,6 +49,8 @@ class SqlRestControllerTest {
     private HttpResponse<String> post(String yol, String govde, String token) throws Exception {
         var istek = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + yol))
                 .header("Content-Type", "application/json").header("Authorization", "Bearer " + token)
+                // MCP Streamable HTTP istemcisi ikisini de kabul ettigini bildirmeli (Spring AI yoksa 400 doner)
+                .header("Accept", "application/json, text/event-stream")
                 .POST(HttpRequest.BodyPublishers.ofString(govde)).build();
         return client.send(istek, HttpResponse.BodyHandlers.ofString());
     }
@@ -92,7 +94,31 @@ class SqlRestControllerTest {
             assertEquals(200, liste.statusCode());
             assertTrue(liste.body().contains("sql_tablolar"), liste.body());
             assertFalse(liste.body().contains("sql_sorgula"), liste.body()); // varsayilan: hicbir hedefte izin yok
+
+            // Spring AI tasiyicisi (Streamable HTTP kurallari)
+            var paramsiz = post("/mcp", "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}", token);
+            assertEquals(200, paramsiz.statusCode(), paramsiz.body());
+            assertTrue(paramsiz.body().contains("sql_tablolar"), paramsiz.body());
+            var bildirim = post("/mcp", "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}", token);
+            assertEquals(202, bildirim.statusCode());
+            assertEquals(400, gonder(HttpRequest.newBuilder(uri("/mcp")).header("Content-Type", "application/json")
+                    .header("Authorization", "Bearer " + token)
+                    .POST(HttpRequest.BodyPublishers.ofString("{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/list\"}")))
+                    .statusCode(), "Accept basligi olmadan reddedilmeli");
+            assertEquals(405, gonder(HttpRequest.newBuilder(uri("/mcp")).header("Authorization", "Bearer " + token)
+                    .header("Accept", "text/event-stream").GET()).statusCode());
+            assertEquals(403, gonder(HttpRequest.newBuilder(uri("/mcp")).header("Authorization", "Bearer " + token)
+                    .header("Origin", "http://ornek.test").header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString("{}"))).statusCode());
         }
+    }
+
+    private URI uri(String yol) {
+        return URI.create("http://127.0.0.1:" + port + yol);
+    }
+
+    private HttpResponse<String> gonder(HttpRequest.Builder istek) throws Exception {
+        return client.send(istek.build(), HttpResponse.BodyHandlers.ofString());
     }
 
     @Test void postgresSaltOkuma() throws Exception {

@@ -27,6 +27,8 @@ dependencies {
     implementation platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
 
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation platform('org.springframework.ai:spring-ai-bom:2.1.0')
+    implementation 'org.springframework.ai:spring-ai-starter-mcp-server-webmvc'
     implementation 'io.modelcontextprotocol.sdk:mcp:2.2.1'
 
     // JDBC suruculeri (veri erisimi duz JDBC; JPA/Hibernate yok)

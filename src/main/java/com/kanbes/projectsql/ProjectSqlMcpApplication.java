@@ -35,6 +35,16 @@ public class ProjectSqlMcpApplication {
         Map<String, Object> varsayilanlar = new HashMap<>(Map.of(
                 "calisma.mod", calisma.mod().name(),
                 "calisma.kontrol-hedefi", calisma.kontrolHedefi()));
+        // Spring AI MCP sunucusu (application.yml -> spring.ai.mcp.server): HTTP'de durumsuz /mcp, stdio'da stdin/stdout,
+        // diger komutlarda (--kontrol, --token-*) hic kurulmaz.
+        switch (calisma.mod()) {
+            case HTTP -> { }
+            case STDIO -> {
+                varsayilanlar.put("calisma.mcp-stdio", "true");
+                varsayilanlar.put("calisma.mcp-protokol", "STREAMABLE");
+            }
+            default -> varsayilanlar.put("calisma.mcp-acik", "false");
+        }
         // config.json calisma klasorunde, jar'in yaninda veya proje kokunde (jar build/libs altindaysa) aranir;
         // PROJECT_SQL_CONFIG (ortam degiskeni / --PROJECT_SQL_CONFIG=) verilmisse o ustun gelir.
         AyarDosyasi.bul().ifPresent(dosya ->

@@ -38,24 +38,9 @@ class McpUctanUcaTest {
         try (McpSyncClient istemci = McpClient.sync(new StdioClientTransport(p, McpJsonDefaults.getMapper()))
                 .requestTimeout(Duration.ofSeconds(60)).build()) {
             assertEquals("project-sql", istemci.initialize().serverInfo().name());
-            assertEquals(List.of("sql_baglanti_kontrol", "sql_hedefleri", "sql_kontrol", "sql_sema_aktar", "sql_sorgula", "sql_tablo_aktar", "sql_tablo_ddl", "sql_tablo_yapisi",
+            // Sema/tablo aktarimi bilerek MCP'de yok (yalniz REST); PostgresTest.semaVeTabloAktarimi kapsar.
+            assertEquals(List.of("sql_baglanti_kontrol", "sql_hedefleri", "sql_kontrol", "sql_sorgula", "sql_tablo_ddl", "sql_tablo_yapisi",
                     "sql_tablolar", "sql_uret"), istemci.listTools().tools().stream().map(Tool::name).sorted().toList());
-            var paket = cagir(istemci, "sql_sema_aktar", Map.of("sema","trade","takma_ad","postgre_demo","kaydet",true));
-            assertFalse(paket.isError(), metin(paket));
-            var dizin = Path.of(new tools.jackson.databind.json.JsonMapper().readTree(metin(paket)).get("dizin").asString());
-            assertFalse(java.nio.file.Files.exists(dizin.resolve("strateji")));
-            var id = new tools.jackson.databind.json.JsonMapper().readTree(metin(paket)).get("paket").asString();
-            var tek = cagir(istemci, "sql_tablo_aktar", Map.of("sema","trade","tablo","strateji","paket",id,"kaydet",true));
-            assertFalse(tek.isError(), metin(tek));
-            assertFalse(java.nio.file.Files.exists(dizin.resolve("kullanici")));
-            assertTrue(java.nio.file.Files.readString(dizin.resolve("strateji/strateji.md")).contains("| id |"));
-            assertTrue(java.nio.file.Files.readString(dizin.resolve("iliskiler.md")).contains("strateji"));
-            assertFalse(java.nio.file.Files.exists(dizin.resolve("yasak")));
-            assertFalse(java.nio.file.Files.exists(dizin.resolve("kolonlar.parquet")));
-            assertFalse(java.nio.file.Files.exists(dizin.resolve("indeksler.parquet")));
-            for (String ad : List.of("tablolar", "strateji/strateji", "strateji/kolonlar", "strateji/indeksler", "iliskiler")) {
-                assertTrue(java.nio.file.Files.size(dizin.resolve(ad + ".parquet")) > 12);
-            }
             var oner = cagir(istemci, "sql_uret", Map.of("tablo","kullanici","join_tablo","strateji"));
             assertFalse(oner.isError(), metin(oner));
             assertTrue(metin(oner).contains("INNER JOIN") && metin(oner).contains("indeksOnerileri"));

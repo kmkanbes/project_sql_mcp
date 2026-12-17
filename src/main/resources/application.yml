@@ -23,6 +23,23 @@ spring:
   web:
     resources:
       add-mappings: false                # statik dosya sunulmaz
+  # MCP sunucusu: Spring AI (spring-ai-starter-mcp-server-webmvc). Araclar: mcp/McpSunucuYapilandirmasi.
+  # calisma.mcp-* degerlerini main komut satiri moduna gore verir; dogrudan calistirmada (testler) HTTP gecerlidir.
+  ai:
+    mcp:
+      server:
+        enabled: ${calisma.mcp-acik:true}          # --kontrol / --token-* modlarinda false
+        stdio: ${calisma.mcp-stdio:false}          # --stdio modunda true
+        # HTTP: STATELESS (oturumsuz, POST /mcp). stdio'da Spring AI durumlu sunucu ister; main STREAMABLE verir.
+        protocol: ${calisma.mcp-protokol:STATELESS}
+        type: SYNC
+        request-timeout: 5m
+        capabilities:                            # yalniz araclar sunulur
+          resource: false
+          prompt: false
+          completion: false
+        streamable-http:
+          mcp-endpoint: /mcp
 
 server:
   address: 127.0.0.1                     # yalniz bu bilgisayardan erisilir
