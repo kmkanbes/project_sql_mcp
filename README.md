@@ -2,75 +2,19 @@
 
 PostgreSQL ve Sybase veritabanlarını kodlama asistanına **yalnız okuma** için açan MCP sunucusu. Java 21 ve Gradle kullanır. Varsayılan bağlantı stdio'dur. `--http` ile yerel Streamable HTTP MCP ve REST birlikte açılır. Yalnız `config.json` içindeki veritabanlarına bağlanır.
 
-[stdio ve HTTP ile bağlanma (OpenCode 2.5.1 ile denendi)](BAGLANTI.md) · [OpenCode örnekleri ve REST kullanımı](OPENCODE.md)
+## Hızlı erişim
 
-## HTTP token yönetimi
-
-Stdio için token gerekmez. HTTP MCP ve REST aynı yerel tokenı kullanır. İlk HTTP açılışında Java, etkin `config.json` dosyasının yanına `project-sql-token.txt` oluşturur. Dosya varsa içeriğini korur. Sunucu her istekte dosyayı yeniden okur. Önceden kullanılan `PROJECT_SQL_HTTP_TOKEN` ortam değişkenine artık bakılmaz.
-
-### İlk kurulum ve Java komutları
-
-Proje dizininde `config.json` hazır olmalıdır. İlk komut isteğe bağlıdır. Mevcut tokenı değiştirmeden dosyanın yolunu gösterir. İkinci komut sunucuyu başlatır.
-
-```powershell
-java -jar build/libs/project-sql-mcp.jar --config config.json --token-olustur
-java -jar build/libs/project-sql-mcp.jar --config config.json --http --port 8091
-```
-
-Tokenı değiştirmek veya bozuk dosyayı yenilemek için ayrı bir terminalde şu komutu çalıştırın.
-
-```powershell
-java -jar build/libs/project-sql-mcp.jar --config config.json --token-yenile
-```
-
-Java komutları veritabanına bağlanmaz. Token dosyası 64 karakterlik gizli bir değer içerir. Paylaşmayın, günlük veya Git kaydına eklemeyin. Özel bir `--config` dizini kullanıyorsanız o dizinin erişim ve Git ayarlarını da kontrol edin.
-
-### REST üzerinden yenileme
-
-Sunucu çalışırken `POST /api/token/yenile` geçerli Bearer token ve boş JSON nesnesi ister. Aşağıdaki PowerShell örneğini token dosyasının bulunduğu klasörde çalıştırın.
-
-```powershell
-$tokenPath = (Resolve-Path './project-sql-token.txt').Path
-$headers = @{ Authorization = "Bearer $(Get-Content -Raw -LiteralPath $tokenPath)" }
-Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8091/api/token/yenile' -Headers $headers -ContentType 'application/json' -Body '{}'
-$headers = @{ Authorization = "Bearer $(Get-Content -Raw -LiteralPath $tokenPath)" }
-```
-
-Başarı yanıtı `{"yenilendi":true}` olur. Yeni değer yalnızca yerel dosyaya yazılır. Eski token sonraki isteklerde 401 alır. Geçerli token elinizde yoksa Java komutunu kullanın. Dosya bozuksa sunucu erişimi reddeder.
-
-### OpenCode 2.x ayarını elle ekleme
-
-Önce token dosyasını oluşturun. OpenCode projenizdeki `opencode.jsonc` içinde `mcp.servers` altına aşağıdaki `project-sql` kaydını ekleyin. Örnekteki `D:/deneme` yolunu token dosyasının gerçek klasörüyle değiştirin. Mevcut sunucu kayıtlarını koruyun.
-
-```json
-{
-  "mcp": {
-    "servers": {
-      "project-sql": {
-        "type": "remote",
-        "url": "http://127.0.0.1:8091/mcp",
-        "oauth": false,
-        "headers": {
-          "Authorization": "Bearer {file:D:/deneme/project-sql-token.txt}"
-        }
-      }
-    }
-  }
-}
-```
-
-Token yenilendiğinde OpenCode'u yeniden açıp `opencode mcp list` ile bağlantıyı kontrol edin. Java uygulaması OpenCode ayarlarını değiştirmez.
-
-[OpenCode dosya değişkenleri](https://opencode.ai/docs/config/#file-contents)
+- **Başlangıç** — [Kurulum](#kurulum) · [Araçlar](#araçlar)
+- **OpenCode kurulumu** — [Stdio ile otomatik başlatma](OPENCODE.md#stdio-ile-bağlantı) · [HTTP ile bağlantı](OPENCODE.md#streamable-http-ile-bağlantı) · [Bağlantı testi](OPENCODE.md#bağlantıyı-doğrula)
+- **HTTP ve REST** — [Sunucuyu başlatma](BAGLANTI.md#http-sunucusu) · [Token oluşturma ve yenileme](BAGLANTI.md#http-token-yönetimi) · [REST uçları ve örnek istekler](BAGLANTI.md#rest-istekleri)
+- **Veritabanı** — [Şema kataloğu ve tablo detayları](#şema-kataloğu-ve-tablo-detayları) · [SQL üretme ve çalıştırma](#sql-üretme-ve-çalıştırma)
+- **Bağlantı rehberi** — [Diğer istemciler](BAGLANTI.md#stdio-ile-bağlanma) · [Sorun giderme](BAGLANTI.md#sorun-giderme)
 
 ## Şema kataloğu ve tablo detayları
 
 Her iki servis de varsayılan olarak yalnızca JSON bilgi döndürür. `kaydet: true` verirsen yerel dosya üretir ve özet döner. Erişim denetimi ve mevcut denetim günlüğü her iki modda da çalışır.
 
-| MCP aracı | REST POST yolu | Görev |
-|---|---|---|
-| `sql_sema_aktar` | `/api/sql/sema-aktar` | Şemanın tablo listesini ve izinli fiziksel bağlantıları alır. Tablo detayı ve klasörü üretmez. |
-| `sql_tablo_aktar` | `/api/sql/tablo-aktar` | Tek bir tabloyu veya `full: true` ile tüm kapsamı işler. |
+[REST uçları ve JSON gövdeleri](BAGLANTI.md#rest-istekleri)
 
 ### Yalnızca bilgi al
 
@@ -138,11 +82,13 @@ Parquet yazıcısı JAR içindedir. Python veya DuckDB gerektirmez. Gradle, `lib
 
 ## Kurulum
 
+Derleme için JDK 21 kullanın. Gerekirse PowerShell içinde `$env:JAVA_HOME = Read-Host 'JDK 21 kurulum dizini'` ile JDK dizinini seçin.
+
 ```cmd
 gradlew jar
 ```
 
-Sonuç tek dosyadır: `build/libs/project-sql-mcp.jar`. Çalıştırmak için yalnız Java 21 gerekir. Kurulu bir Gradle varsa `gradle jar` de olur. İş yerinde iç depo (Nexus/Artifactory) kullanılıyorsa `build.gradle` içindeki `repositories` bölümüne eklenir.
+Sonuç tek dosyadır: `build/libs/project-sql-mcp.jar`. Çalıştırmak için Java 21 veya üzeri gerekir. Kurulu bir Gradle varsa `gradle jar` de olur. İş yerinde iç depo (Nexus/Artifactory) kullanılıyorsa `build.gradle` içindeki `repositories` bölümüne eklenir.
 
 ### Sybase jConnect
 
@@ -157,7 +103,7 @@ jConnect jar'a girince Sybase için kendiliğinden kullanılır. Jar yoksa açı
 
 ## Ayarlar: `config.json`
 
-Bağlantı bilgilerini buraya yaz. Dosya her çağrıda yeniden okunur, değişiklikten sonra yeniden başlatmak gerekmez.
+İlk kurulumda [config.ornek.json](config.ornek.json) dosyasını `config.json` adıyla kopyalayın. Bağlantı bilgilerini bu dosyaya yazın. Dosya her çağrıda yeniden okunur, değişiklikten sonra yeniden başlatmak gerekmez.
 
 | Alan | Açıklama |
 | --- | --- |
@@ -289,23 +235,6 @@ Sınırlar:
 
 - Bu kontroller yetki yönetiminin yerine geçmez. **Yalnız SELECT yetkili bir veritabanı kullanıcısı kullan.** Sybase'de asıl güvence budur.
 - Maskeleme kolon adına göre çalışır. Serbest metin içindeki hassas veri, adı farklı kolon ve görünümde yeniden adlandırılmış hassas kolon maskelenmez.
-
-## İstemci yapılandırması
-
-LM Studio `mcp.json` ve benzeri istemcilerde `D:/deneme` yerine proje kökünün tam yolunu yazın.
-
-```json
-{
-  "mcpServers": {
-    "project-sql": {
-      "command": "java",
-      "args": ["-jar", "D:/deneme/build/libs/project-sql-mcp.jar"]
-    }
-  }
-}
-```
-
-`java` komutu Java 21 değilse `command` alanına `java.exe` dosyasının tam yolu yazılır. `config.json` jar'ın yanında veya iki üst klasöründe aranır. Başka bir yerdeyse `args` sonuna `"--config", "yol"` eklenir.
 
 ## Testler
 

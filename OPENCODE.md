@@ -1,29 +1,12 @@
-# Project SQL MCP ile OpenCode 2.4.x
+# Project SQL MCP ile OpenCode
 
-Tek başına OpenCode kullanıyorsan **stdio** seç. Aynı sunucuyu Postman veya başka uygulamalarla paylaşmak istiyorsan **HTTP** seç. Her iki yöntemde aynı on araç sunulur. OpenCode'a yalnızca birini ekle.
+Önce [JAR ve veritabanı ayarlarını hazırlayın](README.md#kurulum). `opencode --version` ile sürümünüzü kontrol edin. Aşağıdaki örnekler OpenCode 2.x içindir. [1.x kullanıyorsanız sürüm notuna bakın](#sürüm-notu).
 
-## 1. İş bilgisayarında hazırlık
+**Tek bir bağlantı seçin.** [Stdio](#stdio-ile-bağlantı) ile Java sürecini OpenCode yönetir. [HTTP](#streamable-http-ile-bağlantı) ile aynı sunucuyu REST istemcileriyle paylaşabilirsiniz.
 
-Java 21 veya üzeri ve OpenCode 2.4.x gerekir. Proje kökünde PowerShell aç. JAR hazırsa Gradle çalıştırman gerekmez.
+Örneklerde `D:/deneme` yerine SQL MCP klasörünüzün tam yolunu yazın. OpenCode ile çalışacağınız uygulamanın kökündeki `opencode.jsonc` veya `opencode.json` dosyasını düzenleyin. Mevcut bir yapılandırmada yalnızca `mcp.servers` altına `project-sql` kaydını ekleyin. Kaydı geçici olarak kapatmak için `"disabled": true` kullanın.
 
-İş bilgisayarında `config.json` henüz yoksa `config.ornek.json` dosyasının bir kopyasını bu adla oluştur ve kurumun verdiği salt okunur veritabanı hesabını tanımla. Mevcut ayar dosyasını koru. Veritabanı parolasını OpenCode yapılandırmasına yazma.
-
-```powershell
-java -version
-opencode --version
-if (-not (Test-Path '.\build\libs\project-sql-mcp.jar')) {
-    .\gradlew.bat jar
-}
-$env:PROJECT_SQL_HOME = (Get-Location).Path.Replace('\', '/')
-$jar = (Resolve-Path '.\build\libs\project-sql-mcp.jar').Path
-$config = (Resolve-Path '.\config.json').Path
-```
-
-OpenCode ile çalışacağın **uygulama projesinin kökünde** `opencode.jsonc` oluştur. Zaten `opencode.json` veya `opencode.jsonc` varsa onu düzenle. Aşağıdaki örneklerden yalnızca birini kullan. Mevcut ayarları korumak için `mcp.servers` altına sadece `project-sql` kaydını ekle.
-
-## 2A. Stdio ile bağlantı
-
-OpenCode Java sürecini başlatır. HTTP portu veya token gerekmez.
+## Stdio ile bağlantı
 
 ```json
 {
@@ -34,9 +17,9 @@ OpenCode Java sürecini başlatır. HTTP portu veya token gerekmez.
         "type": "local",
         "command": [
           "java", "-jar",
-          "{env:PROJECT_SQL_HOME}/build/libs/project-sql-mcp.jar",
+          "D:/deneme/build/libs/project-sql-mcp.jar",
           "--config",
-          "{env:PROJECT_SQL_HOME}/config.json"
+          "D:/deneme/config.json"
         ]
       }
     }
@@ -44,18 +27,25 @@ OpenCode Java sürecini başlatır. HTTP portu veya token gerekmez.
 }
 ```
 
-Aynı PowerShell penceresinde 3. adıma geç. Yeni oturum açtığında `PROJECT_SQL_HOME` değerini yeniden tanımla.
-
-## 2B. Streamable HTTP ile bağlantı
-
-Java ilk açılışta etkin `config.json` dosyasının yanında `project-sql-token.txt` oluşturur. Sunucu hazır olduğunda örnekteki `D:/deneme` yolunu token dosyasının gerçek diziniyle değiştirin.
+Java PATH üzerinde yoksa `command` dizisinin ilk elemanına Java çalıştırıcısının tam yolunu yazın. `D:/deneme` yerine ortam değişkeni kullanmak için SQL MCP kökünde PowerShell'den aşağıdaki komutu çalıştırın ve JSON yollarında `{env:PROJECT_SQL_HOME}` kullanın. Bu durumda OpenCode'u aynı terminalde açın.
 
 ```powershell
-$server = Start-Process -FilePath 'java' -ArgumentList "-jar `"$jar`" --config `"$config`" --http --port 8091" -WindowStyle Hidden -PassThru
-$tokenPath = Join-Path (Split-Path -Parent $config) 'project-sql-token.txt'
+$env:PROJECT_SQL_HOME = (Get-Location).Path.Replace('\', '/')
 ```
 
-[Token oluşturma ve yenileme](README.md#http-token-yönetimi)
+**Tüm projelere komutla ekleme** seçeneğini tercih ederseniz elle JSON düzenlemeniz gerekmez. SQL MCP kökünde çalıştırın.
+
+```powershell
+$jar = (Resolve-Path './build/libs/project-sql-mcp.jar').Path
+$config = (Resolve-Path './config.json').Path
+opencode mcp add --global project-sql -- java -jar "$jar" --config "$config"
+```
+
+Genel kayıt `%USERPROFILE%\.config\opencode\opencode.jsonc` içindedir. Proje bazında kayıt için `--global` seçeneğini kaldırıp komutu hedef proje dizininde çalıştırın.
+
+## Streamable HTTP ile bağlantı
+
+Önce [HTTP sunucusunu başlatın](BAGLANTI.md#http-sunucusu). Aşağıdaki dosya yolu etkin `config.json` yanındaki token dosyasını göstermelidir. [Token yenilendiğinde](BAGLANTI.md#http-token-yönetimi) OpenCode'u yeniden açın.
 
 ```json
 {
@@ -75,64 +65,47 @@ $tokenPath = Join-Path (Split-Path -Parent $config) 'project-sql-token.txt'
 }
 ```
 
-## 3. Bağlantıyı doğrula
+## Bağlantıyı doğrula
 
-Aynı PowerShell penceresinde ayar dosyasını eklediğin uygulama projesinin yolunu gir.
+Uygulama projesinin kökünde çalıştırın.
 
 ```powershell
-Set-Location -LiteralPath (Read-Host 'Uygulama projesinin tam yolu')
 opencode mcp list
 opencode
 ```
 
-Listede `project-sql` için `connected` beklenir. OpenCode'a ilk isteği şöyle ver.
+Listede `project-sql` için `connected` beklenir. Ardından [ilk araç çağrısını deneyin](BAGLANTI.md#ilk-deneme). Bağlanamazsanız [sorun giderme tablosuna](BAGLANTI.md#sorun-giderme) bakın.
 
-> Yalnızca sql_hedefleri aracını çağır. Tanımlı hedefleri göster. Veritabanına bağlanma.
+## Sürüm notu
 
-Gerçek bağlantıyı sınamak için yapılandırdığın hedefle `sql_baglanti_kontrol` çağır.
+OpenCode npm'de iki farklı paket adıyla yayınlanıyor:
 
-| Belirti | Kontrol |
-|---|---|
-| Sunucu listede yok | Proje kökünü, `opencode --version` çıktısını ve `mcp.servers.project-sql` konumunu kontrol et. |
-| Stdio süreci kapanıyor | `Test-Path "$env:PROJECT_SQL_HOME/build/libs/project-sql-mcp.jar"` ve `java -version` çalıştır. |
-| HTTP 401 | Token dosya yolunu kontrol et ve yenileme sonrası OpenCode’u yeniden başlat. |
-| HTTP bağlantısı reddedildi | `$server.HasExited` ve `Test-NetConnection 127.0.0.1 -Port 8091` ile kontrol et. |
-| HTTP 405 | Sunucu POST kabul eder. Bağlantıyı `opencode mcp list` ile dene. |
+| Paket | Sürüm | Ayar biçimi |
+|---|---|---|
+| `@opencode/cli` (sitedeki kurulum komutu) | 2.x | `mcp.servers.<ad>`, kapatmak için `disabled` |
+| `opencode-ai` (eski paket) | 1.x | `mcp.<ad>`, kapatmak için `"enabled": false` |
 
-HTTP sunucusuyla işin bittiğinde aynı pencerede `Stop-Process -InputObject $server` çalıştır. Stdio sürecini OpenCode yönetir.
+**1.x kullanıyorsanız** (1.14.44 ile denendi): `servers` katmanını kaldırın, kaydı doğrudan `mcp` altına koyun, isterseniz `"enabled": true` ekleyin:
 
-## 4. REST ile doğrudan kullanım
-
-HTTP modunda OpenCode `/mcp` adresini kullanır. REST istemcileri aşağıdaki yollara POST ile JSON gönderir. İstek gövdesi en fazla 1 MiB olabilir. Hedef verilmezse varsayılan hedef seçilir.
-
-| Yol | Örnek JSON gövdesi |
-|---|---|
-| `/api/sql/sema-aktar` | `{"hedef":"sybase","sema":"insan_kaynaklari","kaydet":true,"takma_ad":"sybase_personel"}` |
-| `/api/sql/tablo-aktar` | `{"hedef":"sybase","sema":"insan_kaynaklari","tablo":"personel"}` |
-| `/api/sql/hedefleri` | `{}` |
-| `/api/sql/baglanti-kontrol` | `{"hedef":"postgre"}` |
-| `/api/sql/tablolar` | `{"ara":"urun"}` |
-| `/api/sql/tablo-yapisi` | `{"tablo":"urun"}` |
-| `/api/sql/tablo-ddl` | `{"tablo":"urun","bolum":"indeksler"}` |
-| `/api/sql/uret` | `{"tablo":"siparis","join_tablo":"urun"}` |
-| `/api/sql/kontrol` | `{"sql":"SELECT 1"}` |
-| `/api/sql/sorgula` | `{"sql":"SELECT 1","en_fazla_satir":1}` |
-
-HTTP sunucusunu başlattığın PowerShell penceresinde hedefleri listele. Bu istek veritabanı bağlantısı açmaz.
-
-```powershell
-$headers = @{ Authorization = "Bearer $(Get-Content -Raw -LiteralPath $tokenPath)" }
-Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8091/api/sql/hedefleri' -Headers $headers -ContentType 'application/json' -Body '{}'
+```json
+{
+  "mcp": {
+    "project-sql": {
+      "type": "local",
+      "command": ["java", "-jar", ".../project-sql-mcp.jar", "--config", ".../config.json"],
+      "enabled": true
+    }
+  }
+}
 ```
 
-`uret` sorgu önerir. `sorgula` sorguyu çalıştırır. `tablo-ddl` isteğine `dosya` alanı eklemek sunucuda çıktı dosyası oluşturur. Ayrıntılar için [README.md](README.md) dosyasına bak.
+1.x üzerinden 2.x sürümüne geçerken kayıtları yukarıdaki yapıya taşıyın. Paket değişimi için şu komutları kullanabilirsiniz.
 
-## Katalog ve detay seçimi
+```powershell
+npm uninstall -g opencode-ai
+npm install -g @opencode/cli
+```
 
-`sql_sema_aktar` ve `sql_tablo_aktar` varsayılan olarak bilgi döndürür. Dosya için `kaydet: true` kullan. Bir tablo kaydetmek için şema yanıtındaki `paket` değerini tablo isteğine ekle. Tüm şemayı yeni pakete kaydetmek için `sql_tablo_aktar` çağrısında `tablo` yerine `full: true` ve `kaydet: true` kullan. Büyük şemalarda `full: true` tek başına tüm ayrıntıları bağlama taşır.
+> **Denendi (17.12.2026):** OpenCode **2.5.1** (`npm install -g @opencode/cli`) ile stdio ve HTTP ikisi de `connected` oldu. Eski 1.14.44 sürümüyle de iki mod bağlandı; o sürümde yanlış token `401` ile reddedildi. Yerel PostgreSQL 18.1'e karşı şema, tablo ve sorgu araçları çalıştı.
 
-## Kaynaklar ve doğrulama
-
-[OpenCode MCP sunucuları](https://opencode.ai/docs/mcp-servers/) · [Yapılandırma](https://opencode.ai/docs/config/) · [2.4.4 sürümü](https://github.com/anomalyco/opencode/releases/tag/v2.4.4)
-
-Örnekler OpenCode 2.x yapılandırmasını kullanır. Bağlantıyı `opencode mcp list` ile doğrulayın.
+[OpenCode MCP sunucuları](https://opencode.ai/docs/mcp-servers/) · [Dosya değişkenleri](https://opencode.ai/docs/config/#file-contents) · [2.4.4 sürümü](https://github.com/anomalyco/opencode/releases/tag/v2.4.4)
