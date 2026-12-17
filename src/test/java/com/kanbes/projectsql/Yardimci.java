@@ -22,6 +22,13 @@ import org.springframework.core.io.FileSystemResource;
 
 final class Yardimci {
 
+    static Path testHedefleri(Path klasor) throws IOException {
+        return yaz(klasor, """
+                {"varsayilanHedef":"postgre","hedefler":{"postgre":{"tur":"postgresql"},"sybase":{"tur":"sybase"}},
+                 "hassasKolonlar":["parola","api_?key","tckn","(^|_)token$","iban"]}
+                """);
+    }
+
     private Yardimci() {
     }
 
@@ -50,7 +57,7 @@ final class Yardimci {
     }
 
     /** Uygulamanin yaptigi gibi baglar (bilinmeyen anahtar hata) ve dogrular. Goreli yollar dosyanin klasorune gore. */
-    /** Dosyalar sirayla katmanlanir: sonraki oncekinin ustune yazar (config.ornek.json, sonra config.json gibi). */
+    /** Dosyalar sirayla katmanlanir: sonraki oncekinin ustune yazar. */
     static Ayarlar ayarlar(Path yml, Path... ustteki) {
         try {
             var ortam = new StandardEnvironment();

@@ -9,12 +9,36 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Dogrulanmis calisma ayarlari. config.json (project-sql.*) degerlerinden
- * {@link com.kanbes.projectsql.config.AyarlarDonusturucu} uretir; uygulama boyunca degismez.
+ * Dogrulanmis calisma ayarlari. Spring (project-sql.*) degerlerinden
+ * {@link com.kanbes.projectsql.config.AyarlarDonusturucu} uretir; yerel hedefler calisma sirasinda eklenebilir.
  */
 public record Ayarlar(String varsayilanHedef, Map<String, Hedef> hedefler, Sinirlar sinirlar,
                       List<Pattern> hassasKolonlar, Set<String> hassasOlmayanKolonlar,
-                      boolean denetimAcik, Path denetimDosyasi, Path ciktiKlasoru, Path iliskiDosyasi) {
+                      boolean denetimAcik, Path denetimDosyasi, Path ciktiKlasoru) {
+
+    public Ayarlar {
+        hedefler = new java.util.LinkedHashMap<>(hedefler);
+    }
+
+    public synchronized Map<String, Hedef> hedefler() {
+        return Map.copyOf(hedefler);
+    }
+
+    public synchronized String varsayilanHedef() {
+        Hedef secili = hedefler.get(varsayilanHedef);
+        if (secili != null) return varsayilanHedef;
+        return hedefler.values().stream().filter(Hedef::dolu).map(Hedef::ad).findFirst().orElse(varsayilanHedef);
+    }
+
+    public synchronized void hedefEkle(Hedef hedef) {
+        if (hedefler.putIfAbsent(hedef.ad(), hedef) != null) {
+            throw new SqlHatasi("HEDEF_MEVCUT", "Bu bağlantı adı zaten kullanımda.");
+        }
+    }
+
+    public synchronized void hedefGuncelle(Hedef hedef) {
+        hedefler.put(hedef.ad(), hedef);
+    }
 
     public enum Tur { POSTGRESQL, SYBASE }
 
@@ -44,22 +68,21 @@ public record Ayarlar(String varsayilanHedef, Map<String, Hedef> hedefler, Sinir
                            double enFazlaPlanMaliyeti) {
     }
 
-    public Hedef hedef(String istenen) {
-        String ad = istenen == null || istenen.isBlank() ? varsayilanHedef : istenen.trim().toLowerCase(Locale.ROOT);
+    public synchronized Hedef hedef(String istenen) {
+        String ad = istenen == null || istenen.isBlank() ? varsayilanHedef() : istenen.trim().toLowerCase(Locale.ROOT);
         Hedef hedef = hedefler.get(ad);
         if (hedef == null) {
             throw new SqlHatasi("BILINMEYEN_HEDEF",
                     "Bilinmeyen hedef: " + ad + ". Tanimli hedefler: " + hedefler.keySet());
         }
         if (!hedef.dolu()) {
-            throw new SqlHatasi("AYAR_HATASI", "'" + ad + "' hedefinin baglanti bilgileri bos. Kullanici config.json "
-                    + "icinde bu hedefin adres (veya url), veritabani, kullanici ve parola alanlarini doldurmali.");
+            throw new SqlHatasi("AYAR_HATASI", "'" + ad + "' hedefinin baglanti bilgileri bos. Panelde baglanti bilgilerini tamamlayin.");
         }
         return hedef;
     }
 
     /** En az bir hedefte sorgu calistirma izni var mi? Yoksa sql_sorgula araci hic sunulmaz. */
-    public boolean sorguAcikHedefVar() {
+    public synchronized boolean sorguAcikHedefVar() {
         return hedefler.values().stream().anyMatch(Hedef::sorguIzni);
     }
 

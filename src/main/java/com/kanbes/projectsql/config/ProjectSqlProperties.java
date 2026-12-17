@@ -6,7 +6,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
- * config.json icindeki uygulama ayarlari ({@code project-sql.*} olarak baglanir; application.yml'de bu ayar yoktur). Bilinmeyen anahtar baslangicta hata verir:
+ * Spring icindeki uygulama ayarlari ({@code project-sql.*} olarak baglanir; application.yml'de bu ayar yoktur). Bilinmeyen anahtar baslangicta hata verir:
  * yazim yanlisi yuzunden bir kontrol sessizce devre disi kalmasin.
  * Degerler {@link AyarlarDonusturucu} ile dogrulanip {@link com.kanbes.projectsql.model.Ayarlar} olur.
  */
@@ -19,7 +19,6 @@ public record ProjectSqlProperties(
         List<String> hassasOlmayanKolonlar,
         @DefaultValue Denetim denetim,
         @DefaultValue("ciktilar") String ciktiKlasoru,
-        @DefaultValue("iliskiler.json") String iliskiDosyasi,
         @DefaultValue("project-sql-token.txt") String tokenDosyasi) {
 
     public record HedefAyari(

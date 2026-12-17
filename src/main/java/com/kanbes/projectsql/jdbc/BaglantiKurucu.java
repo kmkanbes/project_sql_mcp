@@ -51,7 +51,7 @@ public final class BaglantiKurucu {
             String durum = e.getCause() instanceof SQLException s && s.getSQLState() != null
                     ? " (SQLState " + s.getSQLState() + ")" : "";
             throw new SqlHatasi("BAGLANTI_HATASI", "'" + hedef.ad() + "' hedefine baglanilamadi" + durum
-                    + ". Kullanici baglanti ayarlarini (config.json) ve sunucunun acik "
+                    + ". Kullanici paneldeki baglanti ayarlarini ve sunucunun acik "
                     + "oldugunu kontrol etmeli.");
         }
     }

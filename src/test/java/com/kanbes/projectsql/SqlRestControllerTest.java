@@ -28,18 +28,13 @@ class SqlRestControllerTest {
     private String token;
     private int port;
 
-    /** config: ayar dosyasi (null ise projedeki config.ornek.json). */
     private ConfigurableApplicationContext baslat(Path config) throws Exception {
         Path tokenDosyasi = klasor.resolve("project-sql-token.txt");
-        List<String> args = new ArrayList<>(List.of("--server.port=0",
-                "--PROJECT_SQL_CONFIG=" + klasor.resolve("config-yok.json"), // gelistiricinin config.json dosyasi okunmasin
+        List<String> args = new ArrayList<>(List.of("--server.port=0", "--PROJECT_SQL_DATA=" + klasor.resolve("veri"),
                 "--project-sql.token-dosyasi=" + tokenDosyasi,
                 "--project-sql.cikti-klasoru=" + klasor.resolve("ciktilar"),
                 "--project-sql.denetim.dosya=" + klasor.resolve("gunluk/denetim.jsonl")));
-        if (config == null) {
-            config = Path.of(System.getProperty("testKok"), "config.ornek.json");
-        }
-        args.add("--spring.config.additional-location=file:" + config.toAbsolutePath());
+        if (config != null) args.add("--spring.config.additional-location=file:" + config.toAbsolutePath());
         var baglam = new SpringApplicationBuilder(ProjectSqlMcpApplication.class).run(args.toArray(String[]::new));
         port = ((WebServerApplicationContext) baglam).getWebServer().getPort();
         token = new TokenServisi(tokenDosyasi).okuVeyaOlustur();
@@ -74,7 +69,7 @@ class SqlRestControllerTest {
     }
 
     @Test void erisimVeMcp() throws Exception {
-        try (var c = baslat(null)) {
+        try (var c = baslat(Yardimci.testHedefleri(klasor))) {
             assertEquals(401, post("/mcp", "{}", "yanlis").statusCode());
             assertEquals(401, post("/api/sql/hedefleri", "{}", "yanlis").statusCode());
             assertEquals(400, post("/api/sql/hedefleri", "{", token).statusCode());
@@ -171,6 +166,129 @@ class SqlRestControllerTest {
             assertTrue(bilinmeyen.body().contains("BILINMEYEN_HEDEF"), bilinmeyen.body());
             assertEquals(400, post("/api/sql/sorgu-izni", "{\"acik\":\"belki\"}", token).statusCode());
             assertTrue(Files.readString(klasor.resolve("gunluk/denetim.jsonl")).contains("ACILDI"));
+        }
+    }
+
+    private boolean sunuluyor(String ad) throws Exception {
+        var liste = tools.jackson.databind.json.JsonMapper.builder().build()
+                .readTree(araclar()).path("result").path("tools");
+        assertTrue(liste.isArray());
+        for (var tool : liste) {
+            if (ad.equals(tool.path("name").stringValue())) return true;
+        }
+        return false;
+    }
+
+    private HttpResponse<String> panel(String yol, String veri) throws Exception {
+        return gonder(HttpRequest.newBuilder(uri(yol)).header("Authorization", "Bearer " + token)
+                .header("Origin", uri("").toString()).header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(veri)));
+    }
+
+    @Test void yonetimPaneli() throws Exception {
+        Path bos = null;
+        String bilgi = """
+                {"ad":"ofis","tur":"SYBASE","adres":"localhost","port":5000,"veritabani":"demo",
+                "sema":"test","kullanici":"okur","parola":"gizliKELIME123"}
+                """;
+        try (var c = baslat(bos)) {
+            assertTrue(gonder(HttpRequest.newBuilder(uri("/"))).body().contains("Bağlantı yönetimi"));
+            assertEquals(200, gonder(HttpRequest.newBuilder(uri("/baglantilar.js"))).statusCode());
+            assertEquals(401, gonder(HttpRequest.newBuilder(uri("/api/baglantilar"))).statusCode());
+            assertEquals(403, gonder(HttpRequest.newBuilder(uri("/api/baglantilar"))
+                    .header("Authorization","Bearer " + token).header("Origin","https://ornek.test")
+                    .POST(HttpRequest.BodyPublishers.ofString(bilgi))).statusCode());
+            assertTrue(post("/api/sql/hedefleri","{}",token).body().contains("\"hedefler\":[]"));
+            assertEquals(400, panel("/api/baglantilar",bilgi.replace("localhost","bad?url")).statusCode());
+            var yanit = panel("/api/baglantilar", bilgi);
+            assertEquals(200,yanit.statusCode(),yanit.body());
+            assertFalse(yanit.body().contains("gizliKELIME123"));
+            assertTrue(yanit.body().contains("\"sorguIzni\":false"));
+            assertEquals(400,panel("/api/baglantilar",bilgi).statusCode());
+            // Incele ve aktar sekmesi: sayfa kaynagindan kabul edilir, klasor tam yol olmali; yabanci kaynak reddedilir
+            var goreli = panel("/api/sql/sema-aktar","{\"hedef\":\"ofis\",\"sema\":\"test\",\"kaydet\":true,"
+                    + "\"klasor\":\"goreli\",\"iliski_notu\":\"- a → b\"}");
+            assertEquals(400,goreli.statusCode(),goreli.body());
+            assertTrue(goreli.body().contains("DOSYA_YOLU"),goreli.body());
+            assertEquals(403,gonder(HttpRequest.newBuilder(uri("/api/sql/tablolar")).header("Authorization","Bearer " + token)
+                    .header("Origin","https://ornek.test").header("Content-Type","application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString("{\"hedef\":\"ofis\"}"))).statusCode());
+            assertEquals(200,panel("/api/baglantilar",bilgi.replace("ofis","ikinci").replace("SYBASE","POSTGRESQL")).statusCode());
+            assertFalse(araclar().contains("sql_sorgula"));
+            assertEquals(200,panel("/api/sql/sorgu-izni","{\"hedef\":\"ofis\",\"acik\":true}").statusCode());
+            assertTrue(araclar().contains("sql_sorgula"));
+            for (String ad : List.of("sql_sorgula","sql_hedefleri")) {
+                assertEquals(200,panel("/api/mcp-araclari","{\"ad\":\""+ad+"\",\"acik\":false}").statusCode());
+                assertFalse(sunuluyor(ad), ad);
+            }
+            var ret = post("/mcp", """
+                    {"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"sql_hedefleri","arguments":{}}}
+                    """,token);
+            assertFalse(ret.body().contains("ofis"));
+            assertTrue(ret.body().contains("error") || ret.body().contains("\"isError\":true"),ret.body());
+            assertEquals(400,panel("/api/mcp-araclari","{\"ad\":\"sql_sil\",\"acik\":true}").statusCode());
+        }
+        assertFalse(new String(Files.readAllBytes(klasor.resolve("veri/baglantilar.sqlite")),
+                java.nio.charset.StandardCharsets.ISO_8859_1).contains("gizliKELIME123"));
+        try (var c = baslat(bos)) {
+            String liste = post("/api/sql/hedefleri","{}",token).body();
+            assertTrue(liste.contains("ofis") && liste.contains("ikinci"),liste);
+            assertFalse(liste.contains("\"sorguIzni\":true"));
+            assertFalse(sunuluyor("sql_hedefleri"));
+            assertEquals(200,panel("/api/mcp-araclari","{\"ad\":\"sql_hedefleri\",\"acik\":true}").statusCode());
+            assertTrue(sunuluyor("sql_hedefleri"));
+            var tumu = c.getBean(com.kanbes.projectsql.mcp.McpAraclari.class).durum();
+            for (var arac : tumu) {
+                assertEquals(200, panel("/api/mcp-araclari",
+                        "{\"ad\":\"" + arac.ad() + "\",\"acik\":false}").statusCode());
+            }
+            assertFalse(sunuluyor("sql_hedefleri"));
+        }
+        try (var c = baslat(bos)) {
+            assertFalse(sunuluyor("sql_hedefleri"));
+            assertEquals(200, panel("/api/mcp-araclari","{\"ad\":\"sql_tablolar\",\"acik\":true}").statusCode());
+            assertTrue(sunuluyor("sql_tablolar"));
+        }
+    }
+
+    private HttpResponse<String> guncelle(String veri) throws Exception {
+        return gonder(HttpRequest.newBuilder(uri("/api/baglantilar")).header("Authorization", "Bearer " + token)
+                .header("Origin", uri("").toString()).header("Content-Type", "application/json")
+                .PUT(HttpRequest.BodyPublishers.ofString(veri)));
+    }
+
+    @Test void baglantiDuzenleme() throws Exception {
+        Path config = Yardimci.yaz(klasor, """
+                {"hedefler":{"pg":{"tur":"postgresql","adres":"localhost","veritabani":"demo",
+                  "kullanici":"okur","parola":"gizliTest","yasakTablolar":["ozel"],"sorguIzni":true},
+                  "sybase":{"tur":"sybase"}},"hassasKolonlar":["parola"]}
+                """);
+        String bilgi = """
+                {"ad":"pg","tur":"POSTGRESQL","adres":"localhost","port":5432,"veritabani":"yeni",
+                "sema":"public","kullanici":"okur","parola":"","surucu":"otomatik"}
+                """;
+        try (var c = baslat(config)) {
+            var liste = gonder(HttpRequest.newBuilder(uri("/api/baglantilar")).header("Authorization","Bearer " + token));
+            assertTrue(liste.body().contains("localhost") && liste.body().contains("okur"),liste.body());
+            assertFalse(liste.body().contains("gizliTest"));
+            assertFalse(post("/api/sql/hedefleri","{}",token).body().contains("localhost"));
+            assertEquals(400,guncelle(bilgi.replace("localhost","baska")).statusCode());
+            assertEquals(200,guncelle(bilgi).statusCode());
+            var ayar = c.getBean(com.kanbes.projectsql.model.Ayarlar.class);
+            assertEquals("gizliTest",ayar.hedef("pg").parola());
+            assertFalse(c.getBean(com.kanbes.projectsql.business.SorguIzniServisi.class).acikMi("pg"));
+            var sonuc = guncelle(bilgi.replace("\"parola\":\"\"","\"parola\":\"degisti\""));
+            assertEquals(200,sonuc.statusCode());
+            assertFalse(sonuc.body().contains("degisti"));
+            assertEquals(200,guncelle(bilgi.replace("\"pg\"","\"sybase\"").replace("POSTGRESQL","SYBASE")).statusCode());
+        }
+        try (var c = baslat(config)) {
+            var ayar = c.getBean(com.kanbes.projectsql.model.Ayarlar.class);
+            assertEquals("degisti",ayar.hedef("pg").parola());
+            assertEquals("yeni",ayar.hedef("pg").veritabani());
+            assertEquals(List.of("ozel"),ayar.hedef("pg").yasakTablolar());
+            assertTrue(ayar.hedef("sybase").dolu());
+            assertTrue(Files.readString(config).contains("gizliTest"));
         }
     }
 }

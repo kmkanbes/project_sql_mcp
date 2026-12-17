@@ -1,17 +1,7 @@
-# Project SQL MCP - yalniz Spring / sunucu ayarlari.
-# Uygulama ayarlarinin TAMAMI (baglanilacak veritabanlari, izinli/yasak tablolar, hassas kolonlar,
-# sinirlar, denetim, dosya yollari) config.json icindedir; burada project-sql ayari yoktur.
-# Sablon ve aciklamalar: config.ornek.json
-
+# Bağlantılar yerel SQLite dosyasından yüklenir.
 spring:
   application:
     name: project-sql-mcp
-  config:
-    # Uygulama ayarlari (git disi). config.json calisma klasorunde, jar'in yaninda veya proje kokunde
-    # (jar build/libs altindaysa) aranir; bulunan yol PROJECT_SQL_CONFIG olarak verilir (bkz. AyarDosyasi).
-    # Baska yol: PROJECT_SQL_CONFIG ortam degiskeni.
-    # JSON'da // yorum serbest; bicim: config.ornek.json
-    import: optional:file:${PROJECT_SQL_CONFIG:./config.json}
   main:
     banner-mode: off
   threads:
@@ -28,7 +18,7 @@ spring:
   ai:
     mcp:
       server:
-        enabled: ${calisma.mcp-acik:true}          # --kontrol / --token-* modlarinda false
+        enabled: true
         stdio: ${calisma.mcp-stdio:false}          # --stdio modunda true
         # HTTP: STATELESS (oturumsuz, POST /mcp). stdio'da Spring AI durumlu sunucu ister; main STREAMABLE verir.
         protocol: ${calisma.mcp-protokol:STATELESS}

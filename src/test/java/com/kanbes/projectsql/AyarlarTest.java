@@ -25,7 +25,7 @@ class AyarlarTest {
     }
 
     private Path ornek() throws IOException {
-        return Files.copy(Path.of(System.getProperty("testKok"), "config.ornek.json"), klasor.resolve("config.ornek.json"));
+        return Yardimci.testHedefleri(klasor);
     }
 
     /** application.yml'de uygulama ayari yok: config.json olmadan baglanilacak veritabani da yok. */
@@ -34,13 +34,15 @@ class AyarlarTest {
         Path yml = Files.copy(Path.of(System.getProperty("testKok"), "src/main/resources/application.yml"),
                 klasor.resolve("application.yml"));
         assertFalse(Files.readString(yml).contains("project-sql:"));
-        SqlHatasi h = red("AYAR_HATASI", () -> Yardimci.ayarlar(yml));
-        assertTrue(h.getMessage().contains("config.json"), h.getMessage());
+        Ayarlar ayar = Yardimci.ayarlar(yml);
+        assertTrue(ayar.hedefler().isEmpty());
+        assertTrue(ayar.hassasMi("parola"));
+        assertTrue(oku("{\"hedefler\": {}}").hedefler().isEmpty());
     }
 
-    /** Projedeki config.ornek.json sablonu gecerli olmali. */
+    /** Projedeki test ayarları sablonu gecerli olmali. */
     @Test
-    void ornekConfigOkunur() throws IOException {
+    void testHedefleriOkunur() throws IOException {
         Ayarlar a = Yardimci.ayarlar(ornek());
         assertEquals(2, a.hedefler().size());
         assertEquals(1000, a.sinirlar().enFazlaSatir());
@@ -65,7 +67,6 @@ class AyarlarTest {
             "{\"hedefler\": {\"a\": {\"tur\": \"sybase\"}}}|hassasKolonlar",
             "{\"hedefler\": {\"a\": {\"tur\": \"sybase\"}}, \"hassasKolonlar\": [\"(\"]}|regex",
             "{\"hedefler\": {\"a\": {\"tur\": \"sybase\", \"port\": 70000}}, \"hassasKolonlar\": []}|port",
-            "{\"hedefler\": {}, \"hassasKolonlar\": []}|hedefler",
             "{\"hedefler\": {\"a\": {\"tur\": \"sybase\"}}, \"hassasKolonlar\": [], \"sinirlar\": {\"enFazlaSatir\": 0}}|enFazlaSatir",
             "{\"hedefler\": {\"a\": {\"tur\": \"sybase\"}}, \"hassasKolonlar\": [], \"bilinmeyen\": 1}|bilinmeyen"})
     void yanlisAyarReddedilir(String json, String beklenen) {

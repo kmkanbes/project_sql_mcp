@@ -100,14 +100,6 @@ class PostgresTest {
                 ((TabloTanimi.Iliski) iliskiler.getFirst()).kolonlar());
         assertEquals(iliskiler, servis.tabloDdl(null,"depo","iliskiler",null).get("iliskiler"));
         red("TABLO_YASAK", () -> servis.tabloDdl(null,"yasak_detay",null,null));
-        var uretilen = servis.uret(null, "stok", "depo", null);
-        String sql = (String) uretilen.get("ornekSelect");
-        assertTrue(sql.contains("INNER JOIN") && sql.contains(" AND ") && sql.contains(" LIMIT "), sql);
-        assertFalse(uretilen.toString().contains("sifre") || uretilen.toString().contains("ix_miktar"));
-        assertEquals("FK", uretilen.get("iliskiKaynagi"));
-        assertEquals(0, servis.sorgula(null, sql, null).get("satirSayisi"));
-        assertTrue(uretilen.get("indeksOnerileri").toString().contains("parametreler=[bolge, depo_kodu]"));
-        red("TABLO_YASAK", () -> servis.uret(null, "stok", "yasak_detay", null));
     }
 
     @Test
@@ -122,7 +114,6 @@ class PostgresTest {
         }
         red("YALNIZ_SELECT", () -> servis.kontrol(null, "WITH x AS (SELECT 1) TABLE x"));
         red("FONKSIYON_YASAK", () -> servis.kontrol(null,"SELECT nextval('test')"));
-        assertTrue(((List<?>)servis.uret(null,"tipler",null,null).get("indeksOnerileri")).isEmpty());
     }
 
     @Test

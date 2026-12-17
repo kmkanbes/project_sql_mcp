@@ -68,6 +68,12 @@ public final class SemaAktarimi {
     }
 
     public Map<String,Object> sema(VeritabaniDao db, Path kok, String sema, String takmaAd, boolean yaz) throws SQLException {
+        return sema(db, kok, sema, takmaAd, yaz, null);
+    }
+
+    /** iliskiNotu: kullanicinin elle yazdigi Markdown; bos degilse iliskiler.md sonuna eklenir. */
+    public Map<String,Object> sema(VeritabaniDao db, Path kok, String sema, String takmaAd, boolean yaz,
+                                   String iliskiNotu) throws SQLException {
         semaKontrol(db, sema);
         String vt = db.hedef().veritabani();
         String ad = takmaAd == null ? (vt == null || vt.isBlank() ? db.hedef().ad() : vt) : takmaAd;
@@ -86,7 +92,7 @@ public final class SemaAktarimi {
             Path dizin = Files.createDirectories(paket.resolve(ad).resolve(sema));
             kaydet(dizin.resolve("tablolar.json"), bilgi);
             for (Kayit k : katalog) tablolar.ekle(sema, k.tablo(), k.aciklama());
-            semaDosyalari(dizin);
+            semaDosyalari(dizin, iliskiNotu);
             Path rapor = paket.resolve("aktarim-raporu.json");
             kaydet(rapor, new Paket(db.hedef().ad(), sema, ad, katalog, uyarilar));
             return Map.of("paket", paket.getFileName().toString(), "dizin", dizin.toString(), "rapor", rapor.toString(),
@@ -182,7 +188,7 @@ public final class SemaAktarimi {
         return sonuc;
     }
 
-    private void semaDosyalari(Path dizin) throws IOException {
+    private void semaDosyalari(Path dizin, String iliskiNotu) throws IOException {
         var metin = new StringBuilder("# Fiziksel ilişkiler\n\n");
         if (fk.isEmpty()) metin.append("Okunabilen bir yabancı anahtar bulunamadı.\n");
         for (var bag : fk) {
@@ -192,6 +198,9 @@ public final class SemaAktarimi {
                 iliskiler.ekle(Objects.toString(bag.ad(), ""), bag.kaynak().sema(), bag.kaynak().ad(), c.kolon(),
                         bag.referans().sema(), bag.referans().ad(), c.referansKolon());
             }
+        }
+        if (iliskiNotu != null && !iliskiNotu.isBlank()) {
+            metin.append("\n## Elle girilen ilişkiler\n\n").append(iliskiNotu.strip().replace("\r\n", "\n")).append('\n');
         }
         Files.writeString(dizin.resolve("iliskiler.md"), metin, CREATE_NEW);
         tablolar.yaz(dizin.resolve("tablolar.parquet"));

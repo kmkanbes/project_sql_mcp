@@ -30,20 +30,18 @@ class McpUctanUcaTest {
     void gercekIstemciyle() throws Exception {
         Path config = Yardimci.pgConfig(klasor, GeciciPostgres.al(), "okur", "", "");
         ServerParameters p = ServerParameters.builder(Path.of(System.getProperty("java.home"), "bin", "java").toString())
-                .args("-jar", System.getProperty("testJar"), "--stdio", "--PROJECT_SQL_CONFIG=" + klasor.resolve("config-yok.json"),
+                .args("-jar", System.getProperty("testJar"), "--stdio", "--PROJECT_SQL_DATA=" + klasor.resolve("veri"),
                         "--spring.config.additional-location=file:" + config.toAbsolutePath(),
                         "--project-sql.cikti-klasoru=" + klasor.resolve("ciktilar"),
-                        "--project-sql.denetim.dosya=" + klasor.resolve("gunluk/denetim.jsonl"),
-                        "--project-sql.iliski-dosyasi=" + klasor.resolve("iliskiler.json")).build();
+                        "--project-sql.denetim.dosya=" + klasor.resolve("gunluk/denetim.jsonl")).build();
         try (McpSyncClient istemci = McpClient.sync(new StdioClientTransport(p, McpJsonDefaults.getMapper()))
                 .requestTimeout(Duration.ofSeconds(60)).build()) {
-            assertEquals("project-sql", istemci.initialize().serverInfo().name());
+            var sunucu = istemci.initialize().serverInfo();
+            assertEquals("project-sql", sunucu.name());
+            assertEquals(System.getProperty("testSurum"), sunucu.version()); // build.gradle'daki version
             // Sema/tablo aktarimi bilerek MCP'de yok (yalniz REST); PostgresTest.semaVeTabloAktarimi kapsar.
             assertEquals(List.of("sql_baglanti_kontrol", "sql_hedefleri", "sql_kontrol", "sql_sorgula", "sql_tablo_ddl", "sql_tablo_yapisi",
-                    "sql_tablolar", "sql_uret"), istemci.listTools().tools().stream().map(Tool::name).sorted().toList());
-            var oner = cagir(istemci, "sql_uret", Map.of("tablo","kullanici","join_tablo","strateji"));
-            assertFalse(oner.isError(), metin(oner));
-            assertTrue(metin(oner).contains("INNER JOIN") && metin(oner).contains("indeksOnerileri"));
+                    "sql_tablolar"), istemci.listTools().tools().stream().map(Tool::name).sorted().toList());
 
             CallToolResult r = cagir(istemci, "sql_sorgula",
                     Map.of("sql", "select id, ad from strateji order by id", "en_fazla_satir", "2"));

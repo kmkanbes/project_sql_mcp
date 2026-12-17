@@ -20,25 +20,41 @@ import java.util.stream.Collectors;
 /** {@link ProjectSqlProperties} degerlerini dogrular ve degismez {@link Ayarlar} nesnesine cevirir. */
 public final class AyarlarDonusturucu {
 
+    private static final List<String> VARSAYILAN_MASKELER = List.of(
+            "parola",
+            "sifre",
+            "passw",
+            "(^|_)pwd($|_)",
+            "secret",
+            "api_?key",
+            "private_?key",
+            "(^|_)token$",
+            "access_?token",
+            "credential",
+            "tckn",
+            "tc_?(kimlik|no)",
+            "kimlik_?no",
+            "iban",
+            "kart_?no",
+            "card_?n(o|umber)",
+            "cvv");
+
     private AyarlarDonusturucu() {
     }
 
     /** kok: goreli dosya yollarinin (cikti, denetim, iliski) cozuldugu klasor; normalde calisma klasoru. */
     public static Ayarlar donustur(ProjectSqlProperties p, Path kok) {
-        if (p.hedefler() == null || p.hedefler().isEmpty()) {
-            throw hata("Baglanilacak veritabani yok: config.json bulunamadi veya icindeki hedefler bos. "
-                    + "config.ornek.json dosyasini proje kokunde (jar build/libs altindaysa) veya jar'in yaninda "
-                    + "config.json olarak kopyalayip doldurun; baska yer icin PROJECT_SQL_CONFIG.");
-        }
         Map<String, Hedef> hedefler = new LinkedHashMap<>();
-        p.hedefler().forEach((anahtar, deger) -> {
-            String ad = anahtar.trim().toLowerCase(Locale.ROOT);
-            hedefler.put(ad, hedef(ad, deger));
-        });
+        if (p.hedefler() != null) {
+            p.hedefler().forEach((anahtar, deger) -> {
+                String ad = anahtar.trim().toLowerCase(Locale.ROOT);
+                hedefler.put(ad, hedef(ad, deger));
+            });
+        }
 
-        String varsayilan = bos(p.varsayilanHedef()) ? hedefler.keySet().iterator().next()
+        String varsayilan = hedefler.isEmpty() ? "" : bos(p.varsayilanHedef()) ? hedefler.keySet().iterator().next()
                 : p.varsayilanHedef().trim().toLowerCase(Locale.ROOT);
-        if (!hedefler.containsKey(varsayilan)) {
+        if (!hedefler.isEmpty() && !hedefler.containsKey(varsayilan)) {
             throw hata("project-sql.varsayilan-hedef '" + varsayilan + "' hedefler icinde yok");
         }
 
@@ -57,11 +73,11 @@ public final class AyarlarDonusturucu {
                 s.enFazlaKarakter(), s.enFazlaHucreKarakter(), s.enFazlaSqlKarakter(), s.zamanAsimiSaniye(),
                 s.baglantiZamanAsimiSaniye(), s.enFazlaPlanMaliyeti());
 
-        if (p.hassasKolonlar() == null) {
-            throw hata("config.json icinde hassasKolonlar yok. Maskeleme istenmiyorsa bos liste ([]) yaz.");
+        if (!hedefler.isEmpty() && p.hassasKolonlar() == null) {
+            throw hata("Spring icinde hassasKolonlar yok. Maskeleme istenmiyorsa bos liste ([]) yaz.");
         }
         List<Pattern> hassas = new ArrayList<>();
-        for (String desen : temiz(p.hassasKolonlar(), "hassas-kolonlar")) {
+        for (String desen : temiz(p.hassasKolonlar() == null ? VARSAYILAN_MASKELER : p.hassasKolonlar(), "hassas-kolonlar")) {
             try {
                 hassas.add(Pattern.compile(desen, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE));
             } catch (PatternSyntaxException e) {
@@ -74,7 +90,7 @@ public final class AyarlarDonusturucu {
         Path anaKlasor = kok.toAbsolutePath().normalize();
         return new Ayarlar(varsayilan, Map.copyOf(hedefler), sinirlar, List.copyOf(hassas), haric,
                 p.denetim().acik(), anaKlasor.resolve(p.denetim().dosya()).normalize(),
-                anaKlasor.resolve(p.ciktiKlasoru()).normalize(), anaKlasor.resolve(p.iliskiDosyasi()).normalize());
+                anaKlasor.resolve(p.ciktiKlasoru()).normalize());
     }
 
     private static Hedef hedef(String ad, HedefAyari d) {

@@ -2,7 +2,6 @@ package com.kanbes.projectsql.controller;
 
 import com.kanbes.projectsql.business.SemaAktarimServisi;
 import com.kanbes.projectsql.business.SqlSorguServisi;
-import com.kanbes.projectsql.business.SqlUretimServisi;
 import com.kanbes.projectsql.controller.dto.SqlIstekleri.HedefIstegi;
 import com.kanbes.projectsql.controller.dto.SqlIstekleri.KontrolIstegi;
 import com.kanbes.projectsql.controller.dto.SqlIstekleri.SemaAktarIstegi;
@@ -11,7 +10,6 @@ import com.kanbes.projectsql.controller.dto.SqlIstekleri.TabloAktarIstegi;
 import com.kanbes.projectsql.controller.dto.SqlIstekleri.TabloDdlIstegi;
 import com.kanbes.projectsql.controller.dto.SqlIstekleri.TabloIstegi;
 import com.kanbes.projectsql.controller.dto.SqlIstekleri.TablolarIstegi;
-import com.kanbes.projectsql.controller.dto.SqlIstekleri.UretIstegi;
 import java.util.Map;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.http.MediaType;
@@ -29,12 +27,10 @@ public class SqlRestController {
 
     private final SqlSorguServisi sorgu;
     private final SemaAktarimServisi aktarim;
-    private final SqlUretimServisi uretim;
 
-    public SqlRestController(SqlSorguServisi sorgu, SemaAktarimServisi aktarim, SqlUretimServisi uretim) {
+    public SqlRestController(SqlSorguServisi sorgu, SemaAktarimServisi aktarim) {
         this.sorgu = sorgu;
         this.aktarim = aktarim;
-        this.uretim = uretim;
     }
 
     @PostMapping("/hedefleri")
@@ -64,18 +60,14 @@ public class SqlRestController {
 
     @PostMapping("/sema-aktar")
     public Map<String, Object> semaAktar(@RequestBody SemaAktarIstegi istek) {
-        return aktarim.semaAktar(istek.hedef(), istek.sema(), istek.takmaAd(), Boolean.TRUE.equals(istek.kaydet()));
+        return aktarim.semaAktar(istek.hedef(), istek.sema(), istek.takmaAd(), Boolean.TRUE.equals(istek.kaydet()),
+                istek.klasor(), istek.iliskiNotu());
     }
 
     @PostMapping("/tablo-aktar")
     public Map<String, Object> tabloAktar(@RequestBody TabloAktarIstegi istek) {
         return aktarim.tabloAktar(istek.hedef(), istek.sema(), istek.tablo(), istek.paket(),
-                Boolean.TRUE.equals(istek.kaydet()), Boolean.TRUE.equals(istek.full()), istek.takmaAd());
-    }
-
-    @PostMapping("/uret")
-    public Map<String, Object> uret(@RequestBody UretIstegi istek) {
-        return uretim.uret(istek.hedef(), istek.tablo(), istek.joinTablo(), istek.iliski());
+                Boolean.TRUE.equals(istek.kaydet()), Boolean.TRUE.equals(istek.full()), istek.takmaAd(), istek.klasor());
     }
 
     @PostMapping("/kontrol")

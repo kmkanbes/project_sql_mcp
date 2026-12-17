@@ -3,7 +3,7 @@ build/
 gunluk/
 ciktilar/
 libs/*.jar
-# Parola icerir; sablonu config.ornek.json
+# Eski yerel ayarlar gizli bilgi içerebilir
 config.json
 iliskiler.json
 .idea/
@@ -14,3 +14,6 @@ token.txt
 !.env.example
 project-sql-token.txt
 .project-sql-token-*.tmp
+.project-sql/
+baglantilar.sqlite*
+baglantilar.key

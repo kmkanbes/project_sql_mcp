@@ -46,7 +46,6 @@ public final class TabloTanimi {
     }
 
     public Map<String, Object> rapor(String bolum) {
-        if ("uretim".equals(bolum)) return Map.of("tanim", this);
         Map<String,Object> r = new LinkedHashMap<>();
         r.put("tablo", tablo);
         if (bolum.equals("hepsi") || bolum.equals("ddl")) {

@@ -23,15 +23,18 @@ public final class SqlIstekleri {
     public record TabloDdlIstegi(String tablo, String hedef, String bolum, String dosya) {
     }
 
+    /**
+     * klasor: paketin yazilacagi tam yol; bos ise ayarlardaki cikti klasoru.
+     * iliski_notu: elle yazilan Markdown; iliskiler.md'ye eklenir.
+     */
     public record SemaAktarIstegi(String hedef, String sema, Boolean kaydet,
-                                  @JsonProperty("takma_ad") String takmaAd) {
+                                  @JsonProperty("takma_ad") String takmaAd, String klasor,
+                                  @JsonProperty("iliski_notu") String iliskiNotu) {
     }
 
+    /** klasor: paketin bulundugu/yazilacagi tam yol; paket verilmisse sema-aktar ile ayni olmali. */
     public record TabloAktarIstegi(String hedef, String sema, String tablo, Boolean kaydet, Boolean full,
-                                   @JsonProperty("takma_ad") String takmaAd, String paket) {
-    }
-
-    public record UretIstegi(String tablo, String hedef, @JsonProperty("join_tablo") String joinTablo, String iliski) {
+                                   @JsonProperty("takma_ad") String takmaAd, String paket, String klasor) {
     }
 
     public record KontrolIstegi(String sql, String hedef) {

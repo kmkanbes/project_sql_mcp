@@ -1,6 +1,5 @@
 package com.kanbes.projectsql.mcp;
 
-import com.kanbes.projectsql.business.SorguIzniServisi;
 import io.modelcontextprotocol.server.McpServer.StatelessSyncSpecification;
 import io.modelcontextprotocol.server.McpServer.SyncSpecification;
 import io.modelcontextprotocol.server.McpServerFeatures;
@@ -59,19 +58,18 @@ public class McpSunucuYapilandirmasi {
                 .validateToolInputs(false);
     }
 
-    /**
-     * Sorgu izni calisirken (REST /api/sql/sorgu-izni) degisince sql_sorgula HTTP listesine eklenir / listeden cikar.
-     * Durumsuz sunucuda bir sonraki tools/list yeni listeyi gorur. stdio'da REST olmadigi icin gerekmez.
-     */
+    /** Araç kapatılınca hem tools/list hem tools/call için sunucu kaydı kaldırılır. */
     @Bean
-    public SmartInitializingSingleton sorguIzniAracGuncelleyici(ObjectProvider<McpStatelessSyncServer> sunucu,
-                                                               SorguIzniServisi sorguIzni, McpAraclari araclar) {
-        return () -> sunucu.ifAvailable(s -> sorguIzni.dinle(() -> {
-            boolean listede = s.listTools().stream().anyMatch(t -> t.name().equals(McpAraclari.SORGULA));
-            if (sorguIzni.herhangiAcik() && !listede) {
-                s.addTool(durumsuz(araclar.sorgulaAraci()));
-            } else if (!sorguIzni.herhangiAcik() && listede) {
-                s.removeTool(McpAraclari.SORGULA);
+    public SmartInitializingSingleton aracGuncelleyici(ObjectProvider<McpStatelessSyncServer> sunucu,
+                                                       McpAraclari araclar) {
+        return () -> sunucu.ifAvailable(s -> araclar.dinle(() -> {
+            var mevcut = s.listTools().stream().map(t -> t.name()).toList();
+            var istenen = araclar.liste();
+            for (var durum : araclar.durum()) {
+                if (!durum.etkin() && mevcut.contains(durum.ad())) s.removeTool(durum.ad());
+            }
+            for (var arac : istenen) {
+                if (!mevcut.contains(arac.tool().name())) s.addTool(durumsuz(arac));
             }
         }));
     }

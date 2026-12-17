@@ -59,7 +59,7 @@ final class DenetimKaydi {
             Files.writeString(dosya, metin, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         } catch (IOException e) {
             throw new SqlHatasi("DENETIM_YAZILAMADI", "Denetim kaydi yazilamadi: " + dosya.getFileName()
-                    + ". Kullanici config.json denetim ayarini kontrol etmeli.");
+                    + ". Kullanici Spring denetim ayarini kontrol etmeli.");
         }
     }
 }

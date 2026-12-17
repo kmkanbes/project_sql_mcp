@@ -122,6 +122,34 @@ class SybaseAkisTest {
         assertFalse(dizin.toString().equals(servis.semaAktar(null,"dbo","sybase_demo",true).get("dizin")));
     }
 
+    /** Panel akisi: kullanicinin verdigi klasore paket, elle yazilan iliskiler iliskiler.md'ye. */
+    @Test
+    void secilenKlasoreVeElleIliski() throws Exception {
+        red("DOSYA_YOLU", () -> servis.semaAktar(null, "dbo", null, "goreli/klasor", null));
+        red("DOSYA_YOLU", () -> servis.semaAktar(null, "dbo", null, klasor.getRoot().toString(), null));
+        Path hedef = klasor.resolve("benim klasorum").resolve("alt");
+        String not = "- siparis.mid → musteri.id (uygulama kurali)\r\n- fatura.no → siparis.id";
+        var paket = servis.semaAktar(null, "dbo", null, hedef.toString(), not);
+        Path dizin = Path.of(paket.get("dizin").toString());
+        assertTrue(dizin.startsWith(hedef.toRealPath()), dizin.toString());
+        assertFalse(Files.exists(klasor.resolve("ciktilar")));
+        String md = Files.readString(dizin.resolve("iliskiler.md"));
+        assertTrue(md.contains("# Fiziksel ilişkiler") && md.contains("musteri"), md);
+        assertTrue(md.contains("## Elle girilen ilişkiler\n\n- siparis.mid → musteri.id (uygulama kurali)\n- fatura.no"), md);
+        String id = paket.get("paket").toString();
+        // Paket baska klasorde aranmaz
+        red("DOSYA_HATASI", () -> servis.tabloAktar(null, "dbo", "siparis", id, false, null));
+        servis.tabloAktar(null, "dbo", "siparis", id, false, hedef.toString());
+        assertTrue(Files.exists(dizin.resolve("siparis/siparis.json")));
+        assertFalse(Files.exists(dizin.resolve("musteri")));
+        var full = servis.tabloAktar(null, "dbo", null, id, true, hedef.toString());
+        assertEquals(1, full.get("tabloSayisi"));
+        assertEquals(1, full.get("atlanan"));
+        assertTrue(Files.exists(dizin.resolve("musteri/musteri.parquet")));
+        var bosNot = servis.semaAktar(null, "dbo", null, hedef.toString(), "   ");
+        assertFalse(Files.readString(Path.of(bosNot.get("dizin").toString()).resolve("iliskiler.md")).contains("Elle girilen"));
+    }
+
     @Test
     void ddlVeDosya() throws Exception {
         try (Statement st = acik.createStatement()) {
@@ -139,38 +167,6 @@ class SybaseAkisTest {
         servis.tabloDdl(null,"siparis","ddl","siparis.sql");
         assertEquals(ddl, Files.readString(klasor.resolve("ciktilar/siparis.sql")).strip());
         red("DOSYA_VAR", () -> servis.tabloDdl(null,"siparis","ddl","siparis.sql"));
-    }
-
-    @Test
-    void iliskiDosyasiVeIndeks() throws Exception {
-        var basit = servis.uret(null, "musteri", null, null);
-        assertFalse(basit.toString().contains("sifre"));
-        assertTrue(basit.get("ornekSelect").toString().startsWith("SELECT TOP "));
-        assertTrue(basit.get("indeksOnerileri").toString().contains("a.[id] = ?"));
-        assertEquals("FK", servis.uret(null, "siparis", "musteri", null).get("iliskiKaynagi"));
-        String iliski = """
-            {"ad":"musteri_siparis","kaynak":{"sema":"dbo","ad":"siparis"},
-             "referans":{"sema":"dbo","ad":"musteri"},
-             "kolonlar":[{"kolon":"mid","referansKolon":"id"}]}
-            """;
-        Path yol = klasor.resolve("iliskiler.json");
-        String sablon = "{\"hedefler\":{\"syb\":[%s]}}";
-        Files.writeString(yol, sablon.formatted(iliski));
-        var r = servis.uret(null, "musteri", "siparis", null);
-        assertEquals("iliskiler.json", r.get("iliskiKaynagi"));
-        String sql = r.get("ornekSelect").toString();
-        assertTrue(sql.contains("a.[id] = b.[mid]"), sql);
-        assertEquals(1, servis.sorgula(null, sql, null).get("satirSayisi"));
-        Files.writeString(yol, sablon.formatted(iliski + "," + iliski.replace("musteri_siparis","diger")));
-        red("ILISKI_BELIRSIZ", () -> servis.uret(null, "siparis", "musteri", null));
-        assertEquals("iliskiler.json",servis.uret(null,"siparis","musteri","diger").get("iliskiKaynagi"));
-        for (String kolon : List.of("sifre","olmayan","id; drop table x")) {
-            Files.writeString(yol, sablon.formatted(iliski.replace("\"id\"", "\"" + kolon + "\"")));
-            red("ILISKI_HATASI", () -> servis.uret(null, "siparis", "musteri", null));
-        }
-        Files.writeString(yol, "bozuk");
-        red("ILISKI_HATASI", () -> servis.uret(null,"siparis","musteri",null));
-        red("TABLO_YASAK", () -> servis.uret(null,"siparis","ozel.x",null));
     }
 
     @Test

@@ -79,7 +79,7 @@ public class IslemYurutucu {
             Hedef hedef = ayar.hedef(hedefAdi);
             if (veriOkur && !sorguIzni.acikMi(hedef.ad())) {
                 throw new SqlHatasi("SORGU_KAPALI", "'" + hedef.ad() + "' hedefinde sorgu calistirma kapali; yalniz tablo "
-                        + "kesfi yapilabilir (sql_tablolar, sql_tablo_yapisi, sql_tablo_ddl, sql_uret). Sorgu iznini yalniz "
+                        + "kesfi yapilabilir (sql_tablolar, sql_tablo_yapisi, sql_tablo_ddl). Sorgu iznini yalniz "
                         + "kullanici acabilir.");
             }
             SqlMetni metin = null;

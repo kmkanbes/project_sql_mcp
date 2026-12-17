@@ -164,7 +164,7 @@ final class PostgresDao extends VeritabaniDao {
             return "gizli sistem tablosu";
         }
         if (cins.equals("f") && !hedef.disTablolar()) {
-            return "dis tablo (foreign table); kullanici config.json disTablolar ile acabilir";
+            return "dis tablo (foreign table); kullanici Spring disTablolar ile acabilir";
         }
         return SqlKurallari.tabloEngeli(hedef, sema, tablo);
     }

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project SQL • Yönetim</title><link rel="stylesheet" href="/baglantilar.css"><script defer src="/baglantilar.js"></script></head>
+<body><header><div><b><i>SQL</i> Project SQL</b><button id="kilit" hidden>Çıkış yap</button></div></header>
+<main>
+<form id="giris" class="kart">
+<small>YÖNETİCİ ERİŞİMİ</small><h1>Bağlantı yönetimi</h1>
+<p>Uygulamanın oluşturduğu <code>project-sql-token.txt</code> dosyasındaki anahtarı girin.</p>
+<label>HTTP token<input type="password" id="token" autocomplete="off" required></label>
+<button class="ana">Paneli aç</button></form>
+<div id="durum" role="status"></div>
+<section id="panel" hidden>
+<nav><button id="vt" aria-pressed="true">Veritabanları</button><button id="mcp" aria-pressed="false">MCP araçları</button><button id="incele" aria-pressed="false">İncele ve aktar</button><button id="yenile">Yenile</button></nav>
+<section id="baglantilar"><div class="baslik"><h1>Bağlantılar</h1><button id="yeni" class="ana">+ Yeni bağlantı</button></div>
+<p>Veri sorgulama izni sadece çalışan HTTP sunucusu için geçerlidir. Kapalıyken tablo yapısı incelenebilir.</p>
+<div id="liste" class="kart"></div></section>
+<section id="araclar" hidden><h1>MCP araçları</h1>
+<p>Seçimler tüm bağlantılar için kaydedilir. HTTP hemen güncellenir. Açık stdio istemcilerini yeniden başlatın.</p>
+<div id="aracListe" class="kart"></div></section>
+<section id="inceleme" hidden><h1>İncele ve aktar</h1>
+<p>Şemadaki tabloları listeleyin, kolonlarını inceleyin, seçtiklerinizi istediğiniz klasöre kaydedin. Veri okunmaz, yalnız yapı bilgisi alınır.</p>
+<form id="secim" class="kart araclar">
+<label>Bağlantı<select id="iHedef" required></select></label>
+<label>Şema<input id="iSema" required></label>
+<label>Ara<input id="iAra" placeholder="tablo adının bir kısmı"></label>
+<button class="ana">Tabloları getir</button></form>
+<div class="ikili">
+<div class="kart"><div class="ust"><label class="tum"><input type="checkbox" id="tumu"> Tümü</label><span id="sayac" class="alt"></span></div>
+<ul id="tabloListe" class="tablolar"><li class="alt">Bağlantı ve şema seçip tabloları getirin.</li></ul></div>
+<div class="kart" id="yapi"><p class="alt bos">Kolonlarını görmek için listeden bir tablo adına tıklayın.</p></div>
+</div>
+<form id="aktarim" class="kart aktar">
+<h2>Kaydet</h2>
+<label>Kaydedilecek klasör<input id="iKlasor" placeholder="D:\aktarim" required></label>
+<small class="alt">Klasör yoksa oluşturulur. Her kayıt içinde <code>aktarim-…</code> adlı yeni bir paket açar, mevcut dosyalar silinmez.</small>
+<label>Veritabanı ilişkileri (Markdown, elle)<textarea id="iIliski" rows="7" placeholder="- siparis.musteri_id → musteri.id (veritabanında FK yok, uygulama kuralı)&#10;- fatura.siparis_no → siparis.no"></textarea></label>
+<small class="alt">Doldurursanız <code>iliskiler.md</code> dosyasına “Elle girilen ilişkiler” bölümü olarak eklenir. Yazdıklarınız bu tarayıcıda bağlantı ve şemaya göre saklanır.</small>
+<footer><button type="button" id="tumSema">Tüm şemayı kaydet</button><button class="ana" id="seciliKaydet" disabled>Seçilenleri kaydet</button></footer>
+<div id="sonuc" class="alt" role="status"></div>
+</form></section></section></main>
+<dialog id="pencere"><form id="kayit" autocomplete="off"><h2 id="formBaslik">Yeni bağlantı</h2>
+<div class="grid">
+<label>Bağlantı adı<input name="ad" placeholder="ornek_vt" pattern="[a-zA-Z0-9_\-]{1,64}" required></label>
+<label>Tür<select name="tur"><option value="POSTGRESQL">PostgreSQL</option><option value="SYBASE">Sybase</option></select></label>
+<label>Sunucu<input name="adres" placeholder="127.0.0.1" required></label>
+<label>Port<input name="port" type="number" value="5432" min="1" max="65535" required></label>
+<label>Veritabanı<input name="veritabani" required></label>
+<label>Şema<input name="sema" value="public" required></label>
+<label>Kullanıcı<input name="kullanici" required></label>
+<label>Parola<input name="parola" type="password" autocomplete="new-password"></label>
+<label id="driver" hidden>Sürücü<select name="surucu"><option value="otomatik">Otomatik</option><option value="jconnect">jConnect</option><option value="jtds">jTDS</option></select></label></div>
+<p id="ipucu"></p>
+<div id="hata" role="alert"></div><footer><button type="button" id="iptal">Vazgeç</button><button class="ana">Kaydet</button></footer>
+</form></dialog></body></html>

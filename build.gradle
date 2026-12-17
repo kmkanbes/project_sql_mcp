@@ -4,7 +4,15 @@ plugins {
 }
 
 group = 'com.kanbes'
-version = '0.2.0'
+// Uygulama surumu yalniz burada: jar'a META-INF/build-info.properties olarak yazilir,
+// MCP sunucusu (serverInfo) bu degeri okur.
+version = '1.0.0'
+
+springBoot {
+    buildInfo {
+        excludes = ['time'] // her derlemede degisip Gradle onbellegini bozmasin
+    }
+}
 
 // Gradle'i calistiran JDK 21 olmali (IntelliJ: Settings > Build Tools > Gradle > Gradle JVM = 21).
 java {
@@ -17,13 +25,10 @@ repositories {
     mavenCentral()
 }
 
-// libs klasorundeki jar'lar (ornek: Sybase jConnect jconn4.jar) dogrudan projeye girer.
-// Jar'i koyduktan sonra IntelliJ'de "Reload All Gradle Projects" yeterli; build.gradle degistirmek gerekmez.
-def yerelParquet = file('libs/parquet-format-structures-1.15.2.jar')
-
 dependencies {
-    // Spring Boot surumleri BOM'dan gelir. Gradle platform() kullanildigi icin MCP SDK'nin istedigi
-    // daha yeni bir Jackson/Reactor surumu varsa geri dusurulmez.
+    // Spring Boot'un surum listesi (= org.springframework.boot:spring-boot-dependencies:<eklenti surumu>).
+    // Asagida surumu yazilmayan bagimliliklarin (sqlite, postgresql, h2, starter'lar) surumu buradan gelir.
+    // platform() kullanildigi icin MCP SDK'nin istedigi daha yeni Jackson/Reactor surumu geri dusurulmez.
     implementation platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
 
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
@@ -32,16 +37,14 @@ dependencies {
     implementation 'io.modelcontextprotocol.sdk:mcp:2.2.1'
 
     // JDBC suruculeri (veri erisimi duz JDBC; JPA/Hibernate yok)
+    runtimeOnly 'org.xerial:sqlite-jdbc'
     implementation 'org.postgresql:postgresql'
     implementation 'net.sourceforge.jtds:jtds:1.3.1'   // Sybase: jConnect yoksa kullanilan acik kaynak surucu
-    implementation fileTree(dir: 'libs', include: ['*.jar'], exclude: ['parquet-format-structures-*.jar'])
+    // Sybase jConnect (jconn4.jar) Maven'da yok: jar'i libs klasorune koy, "Reload All Gradle Projects" yeter.
+    implementation fileTree(dir: 'libs', include: ['*.jar'])
 
-    // Parquet cikti yazici (sema aktarimi)
-    if (yerelParquet.exists()) {
-        implementation files(yerelParquet)
-    } else {
-        implementation('org.apache.parquet:parquet-format-structures:1.15.2') { transitive = false }
-    }
+    // Parquet cikti yazici (sema aktarimi); thrift icinde gomulu oldugu icin baska bagimlilik gerekmez
+    implementation('org.apache.parquet:parquet-format-structures:1.15.2') { transitive = false }
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -67,6 +70,7 @@ tasks.named('test', Test) {
     dependsOn 'bootJar' // uctan uca test gercek jar'i stdio ile baslatir
     systemProperty 'testJar', layout.buildDirectory.file('libs/project-sql-mcp.jar').get().asFile.path
     systemProperty 'testKok', projectDir.path
+    systemProperty 'testSurum', project.version.toString()
     testLogging {
         events 'failed', 'skipped'
         exceptionFormat = 'full'
@@ -77,3 +81,4 @@ tasks.named('test', Test) {
         }
     }
 }
+

@@ -32,6 +32,10 @@ public class SorguIzniServisi {
         ayar.hedefler().forEach((ad, h) -> durum.put(ad, h.sorguIzni()));
     }
 
+    void hedefEklendi(String ad) {
+        durum.putIfAbsent(ad, false);
+    }
+
     public boolean acikMi(String hedefAdi) {
         return durum.getOrDefault(ad(hedefAdi), false);
     }

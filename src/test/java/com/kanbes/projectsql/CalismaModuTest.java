@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.kanbes.projectsql.cli.CalismaModu;
-import com.kanbes.projectsql.cli.CalismaModu.Mod;
+import com.kanbes.projectsql.config.CalismaModu;
+import com.kanbes.projectsql.config.CalismaModu.Mod;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -22,21 +22,20 @@ class CalismaModuTest {
     }
 
     @Test
-    void kontrolHedefiniAlir() {
-        CalismaModu m = CalismaModu.coz(new String[] {"--kontrol", "sybase", "--x=1"});
-        assertEquals(Mod.KONTROL, m.mod());
-        assertEquals("sybase", m.kontrolHedefi());
+    void stdioSecilir() {
+        CalismaModu m = CalismaModu.coz(new String[] {"--stdio", "--x=1"});
+        assertEquals(Mod.STDIO, m.mod());
         assertArrayEquals(new String[] {"--x=1"}, m.springArgumanlari());
     }
 
     @Test
     void ikiModReddedilir() {
-        assertThrows(IllegalArgumentException.class, () -> CalismaModu.coz(new String[] {"--stdio", "--kontrol"}));
+        assertThrows(IllegalArgumentException.class, () -> CalismaModu.coz(new String[] {"--stdio", "--stdio"}));
     }
 
     /** Eski istemci ayarlari (--config config.json) sessizce HTTP moduna dusmemeli. */
     @ParameterizedTest
-    @ValueSource(strings = {"--config", "--config=a.json", "--http", "--port"})
+    @ValueSource(strings = {"--config", "--config=a.json", "--http", "--port", "--kontrol", "--token-olustur", "--token-yenile"})
     void eskiBayraklarAcikHataVerir(String bayrak) {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                 () -> CalismaModu.coz(new String[] {bayrak, "x"}));

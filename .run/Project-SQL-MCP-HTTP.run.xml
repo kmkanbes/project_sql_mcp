@@ -1,7 +1,6 @@
 <component name="ProjectRunConfigurationManager">
-  <!-- Project SQL MCP - HTTP modu (REST /api/sql/* ve MCP /mcp, port 8091).
-       Veritabani ayarlari (adres, kullanici, parola, izinli tablolar, hassas kolonlar ...) proje klasorundeki
-       config.json dosyasindan okunur (sablon: config.ornek.json). Burada yalniz port var. -->
+  <!-- Run / Debug sonrası http://127.0.0.1:8091/ üzerinden giriş yapın.
+       PROJECT_SQL_DATA isteğe bağlı olarak SQLite klasörünü belirler. -->
   <configuration default="false" name="Project SQL MCP (HTTP)" type="Application" factoryName="Application">
     <option name="MAIN_CLASS_NAME" value="com.kanbes.projectsql.ProjectSqlMcpApplication" />
     <module name="project-sql-mcp.main" />
