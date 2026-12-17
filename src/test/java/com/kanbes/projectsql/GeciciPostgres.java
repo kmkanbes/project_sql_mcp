@@ -48,7 +48,7 @@ final class GeciciPostgres {
 
     private GeciciPostgres(Path bin) throws Exception {
         this.bin = bin;
-        klasor = Files.createDirectories(Path.of(System.getProperty("projectsql.kok"), "build", "gecici-pg-" + UUID.randomUUID()));
+        klasor = Files.createDirectories(Path.of(System.getProperty("testKok"), "build", "gecici-pg-" + UUID.randomUUID()));
         try (ServerSocket s = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
             port = s.getLocalPort();
         }

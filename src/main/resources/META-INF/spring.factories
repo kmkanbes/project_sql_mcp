@@ -1,0 +1,3 @@
+# config.json gibi JSON ayar dosyalarini okur
+org.springframework.boot.env.PropertySourceLoader=\
+com.kanbes.projectsql.config.JsonAyarYukleyici

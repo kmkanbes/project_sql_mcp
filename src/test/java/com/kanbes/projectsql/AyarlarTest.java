@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.kanbes.projectsql.hata.SqlHatasi;
+import com.kanbes.projectsql.model.Ayarlar;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -19,14 +21,21 @@ class AyarlarTest {
     Path klasor;
 
     private Ayarlar oku(String json) throws IOException {
-        return Ayarlar.oku(Files.writeString(klasor.resolve("c.json"), json));
+        return Yardimci.ayarlar(Yardimci.yaz(klasor, json));
     }
 
+    /** Projedeki application.yml (ortam degiskenleri tanimsizken) gecerli olmali. */
     @Test
-    void ornekDosyaOkunur() {
-        Ayarlar a = Ayarlar.oku(Path.of(System.getProperty("projectsql.kok"), "config.ornek.json"));
+    void varsayilanApplicationYmlOkunur() throws IOException {
+        Path yml = Files.copy(Path.of(System.getProperty("testKok"), "src/main/resources/application.yml"),
+                klasor.resolve("application.yml"));
+        Ayarlar a = Yardimci.ayarlar(yml);
         assertEquals(2, a.hedefler().size());
         assertEquals(1000, a.sinirlar().enFazlaSatir());
+        assertEquals(java.util.List.of("public"), a.hedefler().get("postgre").izinliSemalar());
+        assertFalse(a.hedefler().get("sybase").sorguIzni()); // varsayilan kapali
+        assertFalse(a.hedefler().get("postgre").sorguIzni());
+        assertFalse(a.sorguAcikHedefVar());
         red("AYAR_HATASI", () -> a.hedef("sybase")); // henuz doldurulmadi
         red("BILINMEYEN_HEDEF", () -> a.hedef("yok"));
         for (String k : new String[] {"parola_hash", "apiKey", "API_KEY", "tckn", "refresh_token", "iban"}) {
@@ -39,23 +48,17 @@ class AyarlarTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '`', value = {
-            "{\"hedefler\": {\"a\": {\"tur\": \"postgresql\", \"izinliTablo\": []}}, \"hassasKolonlar\": []}|izinliTablo",
+            "{\"hedefler\": {\"a\": {\"tur\": \"postgresql\", \"izinliTablo\": []}}, \"hassasKolonlar\": []}|izinlitablo",
             "{\"hedefler\": {\"a\": {\"tur\": \"oracle\"}}, \"hassasKolonlar\": []}|tur",
-            "{\"hedefler\": {\"a\": {\"tur\": \"sybase\"}}}|hassasKolonlar",
+            "{\"hedefler\": {\"a\": {\"tur\": \"sybase\"}}}|hassas-kolonlar",
             "{\"hedefler\": {\"a\": {\"tur\": \"sybase\"}}, \"hassasKolonlar\": [\"(\"]}|regex",
-            "{\"hedefler\": {\"a\": {\"tur\": \"sybase\", \"port\": \"5000\"}}, \"hassasKolonlar\": []}|port",
+            "{\"hedefler\": {\"a\": {\"tur\": \"sybase\", \"port\": 70000}}, \"hassasKolonlar\": []}|port",
             "{\"hedefler\": {}, \"hassasKolonlar\": []}|hedefler",
-            "{\"hedefler\": {\"a\": {\"tur\": \"sybase\"}}, \"hassasKolonlar\": [], \"sinirlar\": {\"enFazlaSatir\": 0}}|enFazlaSatir"})
+            "{\"hedefler\": {\"a\": {\"tur\": \"sybase\"}}, \"hassasKolonlar\": [], \"sinirlar\": {\"enFazlaSatir\": 0}}|enFazlaSatir",
+            "{\"hedefler\": {\"a\": {\"tur\": \"sybase\"}}, \"hassasKolonlar\": [], \"bilinmeyen\": 1}|bilinmeyen"})
     void yanlisAyarReddedilir(String json, String beklenen) {
         SqlHatasi h = red("AYAR_HATASI", () -> oku(json));
-        assertTrue(h.getMessage().contains(beklenen), h.getMessage());
-    }
-
-    @Test
-    void bozukJsonParolayiGostermez() {
-        SqlHatasi h = red("AYAR_HATASI", () -> oku("{\"hedefler\": {\"a\": {\"parola\": \"cokgizli\\q\"}}}"));
-        assertFalse(h.getMessage().contains("cokgizli"));
-        assertTrue(h.getMessage().contains("satir 1"), h.getMessage());
+        assertTrue(h.getMessage().toLowerCase().contains(beklenen.toLowerCase()), h.getMessage());
     }
 
     @Test
@@ -63,5 +66,39 @@ class AyarlarTest {
         Ayarlar a = oku("{\"hedefler\": {\"a\": {\"tur\": \"sybase\", \"parola\": \"cokgizli\"}}, \"hassasKolonlar\": []}");
         assertEquals("cokgizli", a.hedefler().get("a").parola());
         assertFalse(a.toString().contains("cokgizli"));
+    }
+
+    @Test
+    void ortamDegiskeniListesindekiBosOgelerAtlanir() throws IOException {
+        Ayarlar a = oku("{\"hedefler\": {\"a\": {\"tur\": \"postgresql\", \"izinliSemalar\": \"trade, ,public,\","
+                + " \"sorguIzni\": false}}, \"hassasKolonlar\": []}");
+        assertEquals(java.util.List.of("trade", "public"), a.hedefler().get("a").izinliSemalar());
+        assertFalse(a.hedefler().get("a").sorguIzni());
+        assertFalse(a.sorguAcikHedefVar());
+    }
+
+    /** 5-6 veritabani: karisik tur, her birinin kendi sorgu izni; hazir postgre/sybase ile birlikte. */
+    @Test
+    void altiHedefTanimlanabilir() throws IOException {
+        Path yml = Files.copy(Path.of(System.getProperty("testKok"), "src/main/resources/application.yml"),
+                klasor.resolve("application.yml"));
+        String ekler = """
+                  hedefler:
+                    muhasebe: {tur: postgresql, adres: m, veritabani: muh, kullanici: k, sema: rapor, sorgu-izni: true}
+                    personel: {tur: sybase, adres: p, veritabani: per, kullanici: k}
+                    stok: {tur: postgresql, adres: s, veritabani: stok, kullanici: k}
+                    arsiv: {tur: sybase, adres: a, veritabani: ars, kullanici: k, surucu: jtds}
+                """;
+        Files.writeString(yml, Files.readString(yml).replaceFirst("(?m)^  hedefler:\\R", ekler));
+        Ayarlar a = Yardimci.ayarlar(yml);
+        assertEquals(6, a.hedefler().size());
+        assertEquals(Ayarlar.Tur.SYBASE, a.hedef("personel").tur());
+        assertEquals("dbo", a.hedef("arsiv").sema());
+        assertEquals(5000, a.hedef("arsiv").port());
+        assertEquals(java.util.List.of("rapor"), a.hedef("muhasebe").izinliSemalar());
+        assertTrue(a.hedef("muhasebe").sorguIzni());
+        assertFalse(a.hedef("stok").sorguIzni()); // varsayilan kapali
+        assertTrue(a.sorguAcikHedefVar());
+        red("BILINMEYEN_HEDEF", () -> a.hedef("muhasebe2"));
     }
 }

@@ -1,0 +1,122 @@
+# Project SQL MCP ayarlari.
+# Baglanti bilgileri ortam degiskenlerinden okunur (IntelliJ: .run/*.run.xml -> Environment variables).
+# ${AD:varsayilan} bicimi: AD tanimli degilse ':' sonrasi kullanilir. Parolayi bu dosyaya yazma.
+
+spring:
+  application:
+    name: project-sql-mcp
+  config:
+    # Bu bilgisayara ozel ek hedefler ve degerler (git disi). Varsa okunur, buradaki degerlerin ustune yazar.
+    # Varsayilan: calisma klasorundeki config.json (IntelliJ: proje klasoru). Baska yol: PROJECT_SQL_CONFIG ortam degiskeni.
+    # JSON'da // yorum serbest; bicim eski config.json ile ayni (bkz. config.ornek.json).
+    import: optional:file:${PROJECT_SQL_CONFIG:./config.json}
+  main:
+    banner-mode: off
+  threads:
+    virtual:
+      enabled: true
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true   # REST govdesinde yanlis yazilmis alan sessizce yok sayilmasin
+  web:
+    resources:
+      add-mappings: false                # statik dosya sunulmaz
+
+server:
+  address: 127.0.0.1                     # yalniz bu bilgisayardan erisilir
+  port: ${PROJECT_SQL_PORT:8091}
+  error:
+    whitelabel:
+      enabled: false
+
+logging:
+  level:
+    root: WARN
+    com.kanbes.projectsql: INFO
+    org.springframework.boot.web.server: INFO   # "Tomcat started on port ..." satiri gorunsun
+
+project-sql:
+  varsayilan-hedef: ${PROJECT_SQL_VARSAYILAN_HEDEF:postgre}
+
+  hedefler:
+    # Alanlar:
+    #   url              Istege bagli hazir JDBC adresi. Bossa adres, port ve veritabani kullanilir.
+    #   izinli-semalar   Okunabilen semalar (virgulle). Bossa yalniz 'sema'.
+    #   izinli-tablolar  Doluysa yalniz bunlar okunur: tablo, sema.tablo, * joker. Bos = hepsi.
+    #   yasak-tablolar   Her durumda engellenir, onceliklidir. Ornek: public.gecici_*
+    #   izinli-fonksiyonlar  Yalniz denetlenmis, salt okunur kullanici fonksiyonlari (sema.fonksiyon).
+    #   ozellikler       JDBC surucusune ek baglanti ozellikleri (ornek charset: utf8).
+    #   postgre ve sybase hazir orneklerdir (ortam degiskenleri bu ikisi icindir). Daha fazla veritabani
+    #   (5-6 tane de olabilir) config.json icinde hedefler altina yeni adla eklenir; bkz. config.ornek.json.
+    postgre:
+      tur: postgresql
+      url: ${PG_URL:}
+      adres: ${PG_ADRES:}
+      port: ${PG_PORT:5432}
+      veritabani: ${PG_VERITABANI:}
+      kullanici: ${PG_KULLANICI:}
+      parola: ${PG_PAROLA:}
+      sema: ${PG_SEMA:public}
+      izinli-semalar: ${PG_IZINLI_SEMALAR:}
+      izinli-tablolar: ${PG_IZINLI_TABLOLAR:}
+      yasak-tablolar: ${PG_YASAK_TABLOLAR:}
+      izinli-fonksiyonlar: []
+      dis-tablolar: false                # foreign table okumaya izin
+      rol: otomatik                      # superuser ise sorgular pg_read_all_data rolune duser; 'yok' kapatir
+      sorgu-izni: ${PG_SORGU_IZNI:false}  # varsayilan kapali: yalniz tablo kesfi. Veri okumak icin true
+    sybase:
+      tur: sybase
+      url: ${SYBASE_URL:}
+      adres: ${SYBASE_ADRES:}
+      port: ${SYBASE_PORT:5000}
+      veritabani: ${SYBASE_VERITABANI:}
+      kullanici: ${SYBASE_KULLANICI:}
+      parola: ${SYBASE_PAROLA:}
+      sema: ${SYBASE_SEMA:dbo}           # Sybase'de tablo sahibi
+      izinli-semalar: ${SYBASE_IZINLI_SEMALAR:}
+      izinli-tablolar: ${SYBASE_IZINLI_TABLOLAR:}
+      yasak-tablolar: ${SYBASE_YASAK_TABLOLAR:}
+      izinli-fonksiyonlar: []
+      sorgu-izni: ${SYBASE_SORGU_IZNI:false}  # varsayilan kapali: yalniz tablo kesfi. Veri okumak icin true
+      surucu: ${SYBASE_SURUCU:otomatik}  # otomatik: libs icinde jConnect varsa o, yoksa jTDS. Sabitlemek icin jconnect / jtds
+
+  sinirlar:
+    varsayilan-satir: 100                # sql_sorgula varsayilan satir sayisi
+    en-fazla-satir: 1000
+    en-fazla-karakter: 40000             # tum sonuc
+    en-fazla-hucre-karakter: 2000        # tek hucre
+    en-fazla-sql-karakter: 20000         # gelen SQL metni
+    zaman-asimi-saniye: 30
+    baglanti-zaman-asimi-saniye: 10
+    en-fazla-plan-maliyeti: 0            # PostgreSQL tahmini plan maliyeti; 0 = sinir yok
+
+  # Kolon adinda (buyuk/kucuk harf farketmez) aranan regex'ler. Eslesen kolonlar maskelenir.
+  hassas-kolonlar:
+    - "parola"
+    - "sifre"
+    - "passw"
+    - "(^|_)pwd($|_)"
+    - "secret"
+    - "api_?key"
+    - "private_?key"
+    - "(^|_)token$"
+    - "access_?token"
+    - "credential"
+    - "tckn"
+    - "tc_?(kimlik|no)"
+    - "kimlik_?no"
+    - "iban"
+    - "kart_?no"
+    - "card_?n(o|umber)"
+    - "cvv"
+  # Yukaridakilere uysa da maskelenmeyecek kolonlarin tam adlari
+  hassas-olmayan-kolonlar: []
+
+  denetim:
+    acik: true
+    dosya: gunluk/denetim.jsonl
+
+  # Goreli yollar calisma klasorune gore (IntelliJ: proje klasoru)
+  cikti-klasoru: ciktilar
+  iliski-dosyasi: iliskiler.json
+  token-dosyasi: project-sql-token.txt

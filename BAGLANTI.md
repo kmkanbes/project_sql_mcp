@@ -2,25 +2,25 @@
 
 [Kurulum](README.md#kurulum) · [OpenCode ayarları](OPENCODE.md) · [HTTP sunucusu](#http-sunucusu) · [Token](#http-token-yönetimi) · [REST istekleri](#rest-istekleri) · [Sorun giderme](#sorun-giderme)
 
-| | **stdio** (varsayılan) | **HTTP** (`--http`) |
+| | **HTTP** (varsayılan, IntelliJ) | **stdio** (`--stdio`) |
 |---|---|---|
-| Kim başlatır | İstemci (OpenCode vb.) Java sürecini kendisi açar ve kapatır | Siz elle başlatırsınız, istemci adrese bağlanır |
-| Adres | Yok | `http://127.0.0.1:8091/mcp` (yalnız bu bilgisayar) |
-| Token | Gerekmez | `project-sql-token.txt` otomatik oluşturulur |
-| Ne zaman | Tek istemci, en kolay kurulum | Aynı sunucuyu birden çok istemci, Postman veya REST ile paylaşmak |
-| Ek olarak | — | Aynı portta REST: `POST /api/sql/...` |
+| Kim başlatır | Siz (IntelliJ Run veya `java -jar`), istemci adrese bağlanır | İstemci (OpenCode vb.) Java sürecini kendisi açar ve kapatır |
+| Adres | `http://127.0.0.1:8091/mcp` (yalnız bu bilgisayar) | Yok |
+| Bağlantı bilgisi | Ortam değişkenleri (`.run/*.run.xml`) ve/veya proje klasöründeki `config.json` (otomatik) | `config.json` (`--spring.config.additional-location`) |
+| Token | `project-sql-token.txt` otomatik oluşturulur | Gerekmez |
+| Ek olarak | Aynı portta REST: `POST /api/sql/...` | — |
 
 ## stdio ile bağlanma
 
-OpenCode için [stdio ayarına](OPENCODE.md#stdio-ile-bağlantı) geçin. Aşağıdaki diğer istemci örnekleri ayrıca test edilmedi.
+OpenCode için [stdio ayarına](OPENCODE.md#stdio-ile-bağlantı) geçin. stdio'da Java'yı istemci başlattığı için IntelliJ'deki ortam değişkenleri geçmez. Bağlantı bilgisi `config.json` dosyasından okunur ([config.ornek.json](config.ornek.json) şablonundan kopyalayın). Aşağıdaki diğer istemci örnekleri ayrıca test edilmedi.
 
 Claude Code için SQL MCP kökünde PowerShell'den çalıştırın.
 
 ```powershell
-claude mcp add project-sql -- java -jar (Resolve-Path './build/libs/project-sql-mcp.jar').Path --config (Resolve-Path './config.json').Path
+claude mcp add project-sql -- java -jar (Resolve-Path './build/libs/project-sql-mcp.jar').Path --stdio "--spring.config.additional-location=file:$((Resolve-Path './config.json').Path)"
 ```
 
-LM Studio ve `mcpServers` biçimini kullanan diğer istemcilerde `D:/deneme` yerine proje kökünün tam yolunu yazın.
+LM Studio ve `mcpServers` biçimini kullanan diğer istemcilerde `ProjectPath` yerine proje kökünün tam yolunu yazın.
 
 ```json
 {
@@ -28,8 +28,8 @@ LM Studio ve `mcpServers` biçimini kullanan diğer istemcilerde `D:/deneme` yer
     "project-sql": {
       "command": "java",
       "args": [
-        "-jar", "D:/deneme/build/libs/project-sql-mcp.jar",
-        "--config", "D:/deneme/config.json"
+        "-jar", "ProjectPath/build/libs/project-sql-mcp.jar", "--stdio",
+        "--spring.config.additional-location=file:ProjectPath/config.json"
       ]
     }
   }
@@ -38,43 +38,45 @@ LM Studio ve `mcpServers` biçimini kullanan diğer istemcilerde `D:/deneme` yer
 
 ## HTTP sunucusu
 
-SQL MCP proje dizininde çalıştırın. Durdurmak için Ctrl+C kullanın.
+**IntelliJ IDEA**: projeyi Gradle projesi olarak açın (Gradle JVM: 21). Eşitlemeden sonra çalıştırma listesinden **Project SQL MCP (HTTP)** seçin ([.run/Project-SQL-MCP-HTTP.run.xml](.run/Project-SQL-MCP-HTTP.run.xml)). Edit Configurations → Environment variables içinde `PG_*` / `SYBASE_*` değerlerini doldurup Run veya Debug'a basın. Port `PROJECT_SQL_PORT` (varsayılan 8091). Modül adı farklıysa projenin `main` modülünü seçin.
+
+**Terminalden** SQL MCP proje dizininde çalıştırın; oradaki `config.json` kendiliğinden okunur. Durdurmak için Ctrl+C kullanın.
 
 ```powershell
-java -jar build/libs/project-sql-mcp.jar --config config.json --http --port 8091
+java -jar build/libs/project-sql-mcp.jar
 ```
 
-Arka planda başlatmak isterseniz aynı dizinde bunun yerine aşağıdaki PowerShell komutunu kullanın. Süreci aynı pencerede `Stop-Process -InputObject $server` ile durdurabilirsiniz.
+Farklı port için `--server.port=8092` ekleyin. Arka planda başlatıp aynı pencerede `Stop-Process -InputObject $server` ile durdurmak için:
 
 ```powershell
-$server = Start-Process -FilePath 'java' -ArgumentList '-jar build/libs/project-sql-mcp.jar --config config.json --http --port 8091' -WindowStyle Hidden -PassThru
+$server = Start-Process -FilePath 'java' -ArgumentList '-jar build/libs/project-sql-mcp.jar' -WindowStyle Hidden -PassThru
 ```
 
 [OpenCode HTTP ayarını](OPENCODE.md#streamable-http-ile-bağlantı) elle ekleyin. Diğer Streamable HTTP istemcilerinde yukarıdaki MCP adresini ve `Authorization: Bearer <token>` başlığını kullanın.
 
 ## HTTP token yönetimi
 
-Stdio için token gerekmez. HTTP MCP ve REST aynı yerel tokenı kullanır. İlk HTTP açılışında Java, etkin `config.json` dosyasının yanına `project-sql-token.txt` oluşturur. Dosya varsa içeriğini korur. Sunucu her istekte dosyayı yeniden okur. Önceden kullanılan `PROJECT_SQL_HTTP_TOKEN` ortam değişkenine artık bakılmaz.
+Stdio için token gerekmez. HTTP MCP ve REST aynı yerel tokenı kullanır. İlk HTTP açılışında Java, `project-sql.token-dosyasi` yoluna (varsayılan çalışma klasöründe `project-sql-token.txt`) token oluşturur ve yolu günlüğe yazar. Dosya varsa içeriğini korur. Sunucu her istekte dosyayı yeniden okur.
 
-### İlk kurulum ve Java komutları
+### Java komutları
 
-Proje dizininde `config.json` hazır olmalıdır. Aşağıdaki isteğe bağlı komut sunucuyu açmadan token oluşturur. Mevcut tokenı korur ve dosya yolunu gösterir.
-
-```powershell
-java -jar build/libs/project-sql-mcp.jar --config config.json --token-olustur
-```
-
-Tokenı değiştirmek veya bozuk dosyayı yenilemek için ayrı bir terminalde şu komutu çalıştırın.
+Sunucuyu açmadan token oluşturur (mevcut tokenı korur) ve dosya yolunu gösterir:
 
 ```powershell
-java -jar build/libs/project-sql-mcp.jar --config config.json --token-yenile
+java -jar build/libs/project-sql-mcp.jar --token-olustur
 ```
 
-Token komutları veritabanına bağlanmaz. Token dosyası 64 karakterlik gizli bir değer içerir. Paylaşmayın, günlük veya Git kaydına eklemeyin. Özel bir `--config` dizini kullanıyorsanız o dizinin erişim ve Git ayarlarını da kontrol edin.
+Tokenı değiştirmek veya bozuk dosyayı yenilemek için:
+
+```powershell
+java -jar build/libs/project-sql-mcp.jar --token-yenile
+```
+
+Token komutları veritabanına bağlanmaz. Token dosyası 64 karakterlik gizli bir değer içerir. Paylaşmayın, günlük veya Git kaydına eklemeyin.
 
 ### REST üzerinden yenileme
 
-Sunucu çalışırken `POST /api/token/yenile` geçerli Bearer token ve boş JSON nesnesi ister. Aşağıdaki PowerShell örneğini token dosyasının bulunduğu klasörde çalıştırın.
+Sunucu çalışırken `POST /api/token/yenile` geçerli Bearer token ve boş JSON nesnesi ister. Token dosyasının bulunduğu klasörde çalıştırın.
 
 ```powershell
 $tokenPath = (Resolve-Path './project-sql-token.txt').Path
@@ -83,7 +85,7 @@ Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8091/api/token/yenile' -He
 $headers = @{ Authorization = "Bearer $(Get-Content -Raw -LiteralPath $tokenPath)" }
 ```
 
-Başarı yanıtı `{"yenilendi":true}` olur. Yeni değer yalnızca yerel dosyaya yazılır. Eski token sonraki isteklerde 401 alır. Geçerli token elinizde yoksa Java komutunu kullanın. Dosya bozuksa sunucu erişimi reddeder.
+Başarı yanıtı `{"yenilendi":true}` olur. Eski token sonraki isteklerde 401 alır.
 
 ## REST istekleri
 
@@ -94,20 +96,23 @@ $headers = @{ Authorization = "Bearer $(Get-Content -Raw -LiteralPath ./project-
 Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8091/api/sql/hedefleri' -Headers $headers -ContentType 'application/json' -Body '{}'
 ```
 
-Diğer istekler için URL yolunu ve JSON gövdesini tablodan seçin. Tüm uçlar POST kullanır. Gövde sınırı 1 MiB'dir.
+Tüm uçlar POST ve `Content-Type: application/json` kullanır. Gövde sınırı 1 MiB'dir. Gövdede bilinmeyen alan `400 GECERSIZ_ALAN` döner.
 
 | Yol | Örnek JSON gövdesi |
 |---|---|
-| `/api/sql/sema-aktar` | `{"hedef":"sybase","sema":"insan_kaynaklari","kaydet":true,"takma_ad":"sybase_personel"}` |
-| `/api/sql/tablo-aktar` | `{"hedef":"sybase","sema":"insan_kaynaklari","tablo":"personel"}` |
 | `/api/sql/hedefleri` | `{}` |
 | `/api/sql/baglanti-kontrol` | `{"hedef":"postgre"}` |
 | `/api/sql/tablolar` | `{"ara":"urun"}` |
 | `/api/sql/tablo-yapisi` | `{"tablo":"urun"}` |
 | `/api/sql/tablo-ddl` | `{"tablo":"urun","bolum":"indeksler"}` |
+| `/api/sql/sema-aktar` | `{"hedef":"sybase","sema":"insan_kaynaklari","kaydet":true,"takma_ad":"sybase_personel"}` |
+| `/api/sql/tablo-aktar` | `{"hedef":"sybase","sema":"insan_kaynaklari","tablo":"personel"}` |
 | `/api/sql/uret` | `{"tablo":"siparis","join_tablo":"urun"}` |
 | `/api/sql/kontrol` | `{"sql":"SELECT 1"}` |
 | `/api/sql/sorgula` | `{"sql":"SELECT 1","en_fazla_satir":1}` |
+| `/api/sql/sorgu-izni` | `{"hedef":"postgre","acik":true}` (çalışırken açar/kapatır; `{}` durumu gösterir) |
+
+Hata yanıtı `{"kod":"...","mesaj":"..."}` biçimindedir (`SqlHatasi` → 400).
 
 [Şema ve tablo kaydetme seçenekleri](README.md#şema-kataloğu-ve-tablo-detayları) · [SQL üretme ve çalıştırma](README.md#sql-üretme-ve-çalıştırma) · [DDL dosyası oluşturma](README.md#tablo-ddl-ve-ilişkileri)
 
@@ -123,19 +128,25 @@ Sonra sırayla:
 2. `sql_sema_aktar` → şemadaki tablolar ve ilişkiler
 3. `sql_tablo_aktar` → bir tablonun kolonları, indeksleri ve DDL taslağı
 
-`sql_sorgula` yalnız `SELECT` / `WITH ... SELECT` kabul eder. Sınır verilmezse en fazla **100 satır** döner, hata vermez; yanıtta `kesildi: true` yazar. `en_fazla_satir` en fazla 1000'e kadar artırılabilir. Satırlar uzunsa 40.000 karakterlik çıktı sınırı daha önce devreye girebilir. Hepsi `config.json` → `sinirlar` altından ayarlanır.
+`sql_sorgula` yalnız `SELECT` / `WITH ... SELECT` kabul eder. Sınır verilmezse en fazla **100 satır** döner, hata vermez; yanıtta `kesildi: true` yazar. `en_fazla_satir` en fazla 1000'e kadar artırılabilir. Satırlar uzunsa 40.000 karakterlik çıktı sınırı daha önce devreye girebilir. Hepsi `application.yml` → `project-sql.sinirlar` altından ayarlanır. Sorgu izni varsayılan kapalıdır; kapalı hedefte `sql_sorgula` `SORGU_KAPALI` döner. [Nasıl açılır](README.md#sorgu-izni-varsayılan-kapalı)
 
 ## Sorun giderme
 
 | Belirti | Neden / çözüm |
 |---|---|
-| `project-sql failed`, `Connection closed` (stdio) | JAR veya config yolu yanlış, ya da `java` 21'den eski. Komutu elle çalıştırın: `java -jar <jar> --config <config> --kontrol` |
-| `Unsupported class file major version 69` (derlerken) | Gradle Java 25 ile çalışıyor. `JAVA_HOME` değerini Java 21 yapın. |
+| `project-sql failed`, `Connection closed` (stdio) | JAR veya `config.json` yolu yanlış, `--stdio` eksik ya da `java` 21'den eski. Elle deneyin: `java -jar <jar> --kontrol postgre --spring.config.additional-location=file:<config.json>` |
+| `UnsupportedClassVersionError` ... `class file version 65.0` (çalıştırırken) | Jar'ı çalıştıran Java 21'den eski. İstemci ayarında `java` yerine Java 21'in tam yolunu yazın, örnek `C:/Java/jdk-21/bin/java.exe` ([OPENCODE.md](OPENCODE.md#java-yolu-iş-yerinde-farklıysa)). |
+| `Unsupported class file major version 69` (derlerken) | Gradle Java 25 ile çalışıyor. `JAVA_HOME` (IntelliJ: Gradle JVM) Java 21 olmalı. |
+| `APPLICATION FAILED TO START` ... `project-sql` | `application.yml` / `config.json` içinde yanlış yazılmış ayar adı veya geçersiz değer. Mesajdaki alan adını düzeltin. |
+| `AYAR_HATASI: ... baglanti bilgileri bos` | O hedefin adres/veritabanı/kullanıcı değeri boş: ortam değişkenlerini veya `config.json`'yi doldurun. |
 | `401` (HTTP) | İstemcinin doğru `project-sql-token.txt` dosyasını okuduğunu doğrulayıp istemciyi yeniden başlatın. |
+| `403 ORIGIN_RED` | Tarayıcıdan gelen istekler kapalıdır; Postman/PowerShell veya MCP istemcisi kullanın. |
 | `Connection refused` (HTTP) | Sunucu çalışmıyor: `Test-NetConnection 127.0.0.1 -Port 8091` |
 | HTTP 405 | Tarayıcı yerine POST isteği veya MCP istemcisi kullanın. |
-| `SQLState 28P01` | Veritabanı parolası yanlış (`config.json` → `parola`). |
-| `TABLO_YASAK` / şema izinli değil | Şemayı `config.json` → `izinliSemalar` listesine ekleyin. |
+| `SQLState 28P01` | Veritabanı parolası yanlış (`PG_PAROLA` veya `config.json` → `parola`). |
+| `TABLO_YASAK` / şema izinli değil | Şemayı `izinli-semalar` listesine ekleyin (`PG_IZINLI_SEMALAR=public,trade`). |
+| `SORGU_KAPALI` / `sql_sorgula` listede yok | Sorgu izni varsayılan kapalı. `PG_SORGU_IZNI=true`, `config.json` → `"sorguIzni": true` veya `POST /api/sql/sorgu-izni` ([ayrıntı](README.md#sorgu-izni-varsayılan-kapalı)). |
+| `SURUCU_YOK` (Sybase) | `surucu: jconnect` seçili ama jar yok: jConnect jar'ını `libs/` içine koyup Gradle'ı yenileyin. |
 | `project-sql` listede hiç yok / `No MCP servers configured` | Ayar dosyası OpenCode'u çalıştırdığınız klasörde değil; 2.x'te kayıt `mcp.servers` yerine doğrudan `mcp` altına yazılmış; ya da OpenCode yeni kurulduysa terminal kapatılıp açılmamış. Ayarda `{file:...}` varsa gösterdiği dosya eksik olabilir; o zaman bütün ayar yok sayılır. |
 
 [Veritabanı yetkileri ve güvenlik kontrolleri](README.md#kontroller)

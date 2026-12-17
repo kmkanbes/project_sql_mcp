@@ -1,5 +1,14 @@
 package com.kanbes.projectsql;
 
+import com.kanbes.projectsql.dao.DaoFabrikasi;
+import com.kanbes.projectsql.dao.DaoTestErisimi;
+import com.kanbes.projectsql.dao.VeritabaniDao;
+import com.kanbes.projectsql.hata.SqlHatasi;
+import com.kanbes.projectsql.kural.SqlKurallari;
+import com.kanbes.projectsql.kural.SqlMetni;
+import com.kanbes.projectsql.model.Ayarlar;
+import com.kanbes.projectsql.model.TabloTanimi;
+
 import static com.kanbes.projectsql.Yardimci.red;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -240,12 +249,12 @@ class PostgresTest {
     @Test
     void oturumTekBasinaDaYazmayiEngeller() throws Exception {
         for (String kullanici : List.of("yazar", "sahip")) {
-            Ayarlar ayar = Ayarlar.oku(Yardimci.pgConfig(klasor, pg, kullanici, "", ""));
+            Ayarlar ayar = Yardimci.ayarlar(Yardimci.pgConfig(klasor, pg, kullanici, "", ""));
             for (String sql : List.of("delete from strateji", "insert into strateji values (-1, 'x')", "drop table strateji",
                     "commit; delete from strateji", "create table trade.yeni (id int)",
                     "select set_config('transaction_read_only', 'off', false); delete from strateji")) {
-                try (Veritabani db = Veritabani.ac(ayar, ayar.hedef(null))) {
-                    assertThrows(SQLException.class, () -> db.calistir(sql), sql);
+                try (VeritabaniDao db = new DaoFabrikasi().ac(ayar, ayar.hedef(null))) {
+                    assertThrows(SQLException.class, () -> DaoTestErisimi.calistir(db, sql), sql);
                 }
             }
         }

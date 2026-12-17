@@ -1,5 +1,13 @@
 package com.kanbes.projectsql;
 
+import com.kanbes.projectsql.dao.DaoFabrikasi;
+import com.kanbes.projectsql.dao.DaoTestErisimi;
+import com.kanbes.projectsql.dao.VeritabaniDao;
+import com.kanbes.projectsql.hata.SqlHatasi;
+import com.kanbes.projectsql.kural.SqlKurallari;
+import com.kanbes.projectsql.kural.SqlMetni;
+import com.kanbes.projectsql.model.Ayarlar;
+
 import static com.kanbes.projectsql.Yardimci.red;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -52,8 +60,8 @@ class SybaseAkisTest {
     }
 
     private Path config(String baglanti) throws Exception {
-        return Files.writeString(klasor.resolve("config.json"), """
-            {"hedefler": {"syb": {"tur": "sybase", "sema": "dbo", %s}}, "hassasKolonlar": ["sifre"],
+        return Yardimci.yaz(klasor, """
+            {"hedefler": {"syb": {"tur": "sybase", "sema": "dbo", "sorguIzni": true, %s}}, "hassasKolonlar": ["sifre"],
              "sinirlar": {"baglantiZamanAsimiSaniye": 2}}""".formatted(baglanti));
     }
 
@@ -194,10 +202,10 @@ class SybaseAkisTest {
 
     @Test
     void denetimAsilsaBileGeriAlinir() throws Exception {
-        Ayarlar ayar = Ayarlar.oku(klasor.resolve("config.json"));
-        try (Veritabani db = Veritabani.ac(ayar, ayar.hedef(null))) {
+        Ayarlar ayar = Yardimci.ayarlar(klasor.resolve("config.yml"));
+        try (VeritabaniDao db = new DaoFabrikasi().ac(ayar, ayar.hedef(null))) {
             db.denetle(SqlMetni.ayir("select 1", Ayarlar.Tur.SYBASE));
-            db.calistir("delete from siparis");
+            DaoTestErisimi.calistir(db, "delete from siparis");
         }
         try (Statement st = acik.createStatement(); ResultSet rs = st.executeQuery("select count(*) from dbo.siparis")) {
             rs.next();

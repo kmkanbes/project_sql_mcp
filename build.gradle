@@ -1,68 +1,70 @@
 plugins {
     id 'java'
+    id 'org.springframework.boot' version '4.2.0'
 }
 
 group = 'com.kanbes'
-version = '0.1.0'
+version = '0.2.0'
+
+// Gradle'i calistiran JDK 21 olmali (IntelliJ: Settings > Build Tools > Gradle > Gradle JVM = 21).
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
 
 repositories {
     // Is yerinde ic depo (Nexus/Artifactory) kullaniliyorsa diger projelerdeki "maven { url ... }" blogunu buraya koy.
     mavenCentral()
 }
 
+// libs klasorundeki jar'lar (ornek: Sybase jConnect jconn4.jar) dogrudan projeye girer.
+// Jar'i koyduktan sonra IntelliJ'de "Reload All Gradle Projects" yeterli; build.gradle degistirmek gerekmez.
+def yerelParquet = file('libs/parquet-format-structures-1.15.2.jar')
+
 dependencies {
-    if (file('libs/parquet-format-structures-1.15.2.jar').exists()) {
-        implementation files('libs/parquet-format-structures-1.15.2.jar')
+    // Spring Boot surumleri BOM'dan gelir. Gradle platform() kullanildigi icin MCP SDK'nin istedigi
+    // daha yeni bir Jackson/Reactor surumu varsa geri dusurulmez.
+    implementation platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'io.modelcontextprotocol.sdk:mcp:2.2.1'
+
+    // JDBC suruculeri (veri erisimi duz JDBC; JPA/Hibernate yok)
+    implementation 'org.postgresql:postgresql'
+    implementation 'net.sourceforge.jtds:jtds:1.3.1'   // Sybase: jConnect yoksa kullanilan acik kaynak surucu
+    implementation fileTree(dir: 'libs', include: ['*.jar'], exclude: ['parquet-format-structures-*.jar'])
+
+    // Parquet cikti yazici (sema aktarimi)
+    if (yerelParquet.exists()) {
+        implementation files(yerelParquet)
     } else {
         implementation('org.apache.parquet:parquet-format-structures:1.15.2') { transitive = false }
     }
-    implementation 'io.modelcontextprotocol.sdk:mcp:2.2.1'
-    implementation 'tools.jackson.core:jackson-databind:3.2.1'
 
-    // PostgreSQL
-    implementation 'org.postgresql:postgresql:42.7.15'
-
-    // Sybase: jConnect yoksa kullanilan acik kaynak surucu
-    implementation 'net.sourceforge.jtds:jtds:1.3.1'
-
-    // Sybase jConnect: jar'i libs klasorune koy, asagidaki satirin yorumunu kaldir, "gradlew jar" calistir.
-    // Jar projeye girince sunucu Sybase icin kendiliginden jConnect kullanir (config.json "surucu": "otomatik").
-    // implementation files('libs/jconn4.jar')
-
-    testImplementation 'org.junit.jupiter:junit-jupiter:5.14.1'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-    testImplementation 'com.h2database:h2:2.5.252'
-}
-
-java {
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
+    testImplementation 'com.h2database:h2'
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 21
-    options.compilerArgs << '-Xlint:all,-serial'
+    options.compilerArgs += ['-Xlint:all,-serial,-processing', '-parameters']
 }
 
-// Tek dosya: build/libs/project-sql-mcp.jar (tum bagimliliklar icinde; calistirmak icin yalniz Java 21 gerekir)
-tasks.named('jar', Jar) {
+// Tek calistirilabilir dosya: build/libs/project-sql-mcp.jar (calistirmak icin yalniz Java 21 gerekir)
+tasks.named('bootJar') {
     archiveFileName = 'project-sql-mcp.jar'
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    manifest {
-        attributes 'Main-Class': 'com.kanbes.projectsql.Ana', 'Implementation-Version': project.version
-    }
-    from {
-        configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
-    }
-    exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'module-info.class', 'META-INF/versions/*/module-info.class'
+}
+tasks.named('jar') {
+    enabled = false
 }
 
 tasks.named('test', Test) {
     useJUnitPlatform()
-    dependsOn 'jar' // uctan uca test gercek jar'i baslatir
-    systemProperty 'projectsql.jar', layout.buildDirectory.file('libs/project-sql-mcp.jar').get().asFile.path
-    systemProperty 'projectsql.kok', projectDir.path
+    dependsOn 'bootJar' // uctan uca test gercek jar'i stdio ile baslatir
+    systemProperty 'testJar', layout.buildDirectory.file('libs/project-sql-mcp.jar').get().asFile.path
+    systemProperty 'testKok', projectDir.path
     testLogging {
         events 'failed', 'skipped'
         exceptionFormat = 'full'

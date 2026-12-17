@@ -30,7 +30,11 @@ class McpUctanUcaTest {
     void gercekIstemciyle() throws Exception {
         Path config = Yardimci.pgConfig(klasor, GeciciPostgres.al(), "okur", "", "");
         ServerParameters p = ServerParameters.builder(Path.of(System.getProperty("java.home"), "bin", "java").toString())
-                .args("-jar", System.getProperty("projectsql.jar"), "--config", config.toString()).build();
+                .args("-jar", System.getProperty("testJar"), "--stdio", "--PROJECT_SQL_CONFIG=" + klasor.resolve("config-yok.json"),
+                        "--spring.config.additional-location=file:" + config.toAbsolutePath(),
+                        "--project-sql.cikti-klasoru=" + klasor.resolve("ciktilar"),
+                        "--project-sql.denetim.dosya=" + klasor.resolve("gunluk/denetim.jsonl"),
+                        "--project-sql.iliski-dosyasi=" + klasor.resolve("iliskiler.json")).build();
         try (McpSyncClient istemci = McpClient.sync(new StdioClientTransport(p, McpJsonDefaults.getMapper()))
                 .requestTimeout(Duration.ofSeconds(60)).build()) {
             assertEquals("project-sql", istemci.initialize().serverInfo().name());

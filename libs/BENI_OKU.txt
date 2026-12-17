@@ -1,4 +1,4 @@
 Sybase jConnect jar'ini (ornek: jconn4.jar) bu klasore koy.
-Sonra build.gradle icindeki su satirin yorumunu kaldir (dosya adi farkliysa duzelt):
-    // implementation files('libs/jconn4.jar')
-ve "gradlew jar" calistir.
+Sonra IntelliJ'de 'Reload All Gradle Projects' (veya ./gradlew bootJar).
+build.gradle degistirmek gerekmez: libs/*.jar otomatik projeye eklenir.
+jConnect varsa Sybase icin kendiliginden kullanilir (surucu: otomatik).

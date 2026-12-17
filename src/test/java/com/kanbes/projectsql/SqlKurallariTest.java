@@ -1,11 +1,19 @@
 package com.kanbes.projectsql;
 
+import com.kanbes.projectsql.dao.DaoFabrikasi;
+import com.kanbes.projectsql.dao.DaoTestErisimi;
+import com.kanbes.projectsql.dao.VeritabaniDao;
+import com.kanbes.projectsql.hata.SqlHatasi;
+import com.kanbes.projectsql.kural.SqlKurallari;
+import com.kanbes.projectsql.kural.SqlMetni;
+import com.kanbes.projectsql.model.Ayarlar;
+
 import static com.kanbes.projectsql.Yardimci.red;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
-import com.kanbes.projectsql.Ayarlar.Hedef;
-import com.kanbes.projectsql.Ayarlar.Tur;
+import com.kanbes.projectsql.model.Ayarlar.Hedef;
+import com.kanbes.projectsql.model.Ayarlar.Tur;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -18,7 +26,7 @@ class SqlKurallariTest {
 
     private static Hedef hedef(List<String> izinliTablolar) {
         return new Hedef("s", Tur.SYBASE, "", "h", 5000, "anadb", "k", "p", "dbo", List.of("dbo", "rapor"), izinliTablolar,
-                List.of("maas*"), List.of("dbo.temiz_fn"), false, "otomatik", "otomatik", Map.of());
+                List.of("maas*"), List.of("dbo.temiz_fn"), false, "otomatik", "otomatik", Map.of(), true);
     }
 
     private static void pg(String sql) {
@@ -26,7 +34,7 @@ class SqlKurallariTest {
     }
 
     private static void sybase(String sql) {
-        Veritabani.onKontrol(SqlMetni.ayir(sql, Tur.SYBASE), SYBASE);
+        VeritabaniDao.onKontrol(SqlMetni.ayir(sql, Tur.SYBASE), SYBASE);
     }
 
     @ParameterizedTest
@@ -155,19 +163,19 @@ class SqlKurallariTest {
     void cteAdiIzinsizTabloyuOrtmez() {
         Hedef h = hedef(List.of("acik"));
         // ilk govdedeki 'b' henuz CTE degil, gercek tablodur
-        red("TABLO_YASAK", () -> Veritabani.onKontrol(
+        red("TABLO_YASAK", () -> VeritabaniDao.onKontrol(
                 SqlMetni.ayir("with a as (select * from b), b as (select 1 x) select * from a", Tur.SYBASE), h));
-        Veritabani.onKontrol(SqlMetni.ayir("with b as (select * from acik) select * from b", Tur.SYBASE), h);
+        VeritabaniDao.onKontrol(SqlMetni.ayir("with b as (select * from acik) select * from b", Tur.SYBASE), h);
     }
 
     @Test
     void izinliVeYasakTabloListeleri() {
         Hedef h = hedef(List.of("acik*", "rapor.ozet", "sysobjects"));
         for (String sql : List.of("select * from acik_1", "select * from rapor.ozet", "select * from sysobjects")) {
-            Veritabani.onKontrol(SqlMetni.ayir(sql, Tur.SYBASE), h);
+            VeritabaniDao.onKontrol(SqlMetni.ayir(sql, Tur.SYBASE), h);
         }
-        red("TABLO_YASAK", () -> Veritabani.onKontrol(SqlMetni.ayir("select * from kapali", Tur.SYBASE), h));
-        red("TABLO_YASAK", () -> Veritabani.onKontrol(SqlMetni.ayir("select * from dbo.ozet", Tur.SYBASE), h));
+        red("TABLO_YASAK", () -> VeritabaniDao.onKontrol(SqlMetni.ayir("select * from kapali", Tur.SYBASE), h));
+        red("TABLO_YASAK", () -> VeritabaniDao.onKontrol(SqlMetni.ayir("select * from dbo.ozet", Tur.SYBASE), h));
     }
 
     @Test
