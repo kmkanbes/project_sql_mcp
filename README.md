@@ -1,6 +1,6 @@
 # Project SQL MCP
 
-PostgreSQL ve Sybase veritabanlarını kodlama asistanına **yalnız okuma** için açan MCP sunucusu. **Spring Boot 4.2, Java 21, Gradle.** Varsayılan mod HTTP'dir: aynı portta Streamable HTTP MCP (`/mcp`) ve REST (`/api/sql/*`). `--stdio` ile istemcinin başlattığı stdio MCP olur. Yalnız `application.yml` içinde tanımlı veritabanlarına bağlanır; bağlantı bilgileri ortam değişkenlerinden veya `config.json` dosyasından gelir.
+PostgreSQL ve Sybase veritabanlarını kodlama asistanına **yalnız okuma** için açan MCP sunucusu. **Spring Boot 4.2, Java 21, Gradle.** Varsayılan mod HTTP'dir: aynı portta Streamable HTTP MCP (`/mcp`) ve REST (`/api/sql/*`). `--stdio` ile istemcinin başlattığı stdio MCP olur. Yalnız `config.json` içinde tanımlı veritabanlarına bağlanır; bağlantı bilgileri, tablo izinleri ve hassas kolonlar dahil tüm uygulama ayarları bu dosyadadır.
 
 ## Hızlı erişim
 
@@ -92,7 +92,7 @@ Katmanlar yukarıdan aşağıya çağrılır; alt katman üsttekini bilmez.
 | `dao` | Veritabanına özgü SQL: `PostgresDao`, `SybaseDao`, ortak `VeritabaniDao`, `DaoFabrikasi` |
 | `jdbc` | Düz JDBC: sürücü seçimi ve bağlantı (`PostgresBaglantiAcici`, `SybaseBaglantiAcici`), bağlantı zaman aşımı, sorgu bekçisi |
 | `kural` | SQL ayrıştırma ve güvenlik kuralları (`SqlMetni`, `SqlKurallari`) |
-| `config` | `ProjectSqlProperties` (application.yml), doğrulama, token filtresi, MCP HTTP bean'leri |
+| `config` | `ProjectSqlProperties` (config.json), doğrulama, token filtresi, MCP HTTP bean'leri |
 | `model`, `hata`, `cli` | Ayar modeli ve tablo tanımı; `SqlHatasi`; komut satırı modları |
 
 JPA/Hibernate yoktur; veri erişimi düz JDBC'dir ve her çağrı kendi bağlantısını açıp kapatır (havuz yok).
@@ -105,9 +105,7 @@ JPA/Hibernate yoktur; veri erişimi düz JDBC'dir ve her çağrı kendi bağlant
 2. Çalıştırma listesinde iki hazır ayar gelir ([.run](.run)):
    - **Project SQL MCP (HTTP)**: sunucuyu 8091 portunda açar.
    - **Project SQL MCP (Baglanti kontrolu)**: `--kontrol postgre` ile bağlanır, sürümü yazar ve çıkar.
-3. Edit Configurations → **Environment variables** içindeki boş değerleri doldurun (`PG_KULLANICI`, `PG_PAROLA`, `SYBASE_ADRES` ...). Tüm değişkenler [Ayarlar](#ayarlar) tablosundadır.
-
-`.run` dosyaları projeyle birlikte saklanır. Parolayı doldurduktan sonra bu dosyaları paylaşmayın.
+3. [config.ornek.json](config.ornek.json) dosyasını proje klasöründe `config.json` adıyla kopyalayıp bağlanılacak veritabanlarını doldurun. Çalıştırma ayarları onu kendiliğinden okur; `.run` dosyalarında yalnız port (`PROJECT_SQL_PORT`) vardır, bağlantı bilgisi yoktur.
 
 ### Terminal (Gradle)
 
@@ -126,54 +124,51 @@ Sonuç tek dosyadır: `build/libs/project-sql-mcp.jar`. Çalıştırmak için Ja
 | `java -jar project-sql-mcp.jar --kontrol postgre` | Bağlanır, sürüm ve yetki uyarılarını yazar, çıkar |
 | `--token-olustur` / `--token-yenile` | HTTP token dosyasını oluşturur / yeniler, çıkar |
 
-Spring ayarları da argüman olarak verilebilir: `--server.port=8092`, `--spring.config.additional-location=file:./config.json`, `--project-sql.hedefler.postgre.sorgu-izni=false`.
+Spring ayarları da argüman olarak verilebilir: `--server.port=8092`, `--spring.config.additional-location=file:./config.json`, `--project-sql.hedefler.postgre.sorgu-izni=false` (tek seferlik; kalıcı ayar `config.json`'dadır).
 
 ### Sybase jConnect
 
 1. jConnect jar'ını `libs/` klasörüne koyun (örnek: `libs/jconn4.jar`).
 2. IntelliJ'de **Reload All Gradle Projects** (veya `./gradlew bootJar`). `build.gradle` değiştirmek gerekmez; `libs/*.jar` otomatik eklenir.
 
-jConnect varsa Sybase için kendiliğinden kullanılır (`surucu: otomatik`). Jar yoksa açık kaynak jTDS sürücüsü denenir. Sunucu parolanın şifreli gönderilmesini istiyorsa jTDS bağlanamaz, jConnect gerekir. Sabitlemek için `SYBASE_SURUCU=jconnect` veya `jtds`.
+jConnect varsa Sybase için kendiliğinden kullanılır (`surucu: otomatik`). Jar yoksa açık kaynak jTDS sürücüsü denenir. Sunucu parolanın şifreli gönderilmesini istiyorsa jTDS bağlanamaz, jConnect gerekir. Sabitlemek için `config.json` → hedefte `"surucu": "jconnect"` veya `"jtds"`.
 
 ## Ayarlar
 
-Tüm ayarlar [src/main/resources/application.yml](src/main/resources/application.yml) içinde `project-sql:` altındadır. Bağlantı bilgileri dosyaya yazılmaz; `${DEGISKEN:varsayilan}` ile ortam değişkeninden okunur. Yanlış yazılmış bir ayar adı uygulamayı başlatmaz (sessizce yok sayılmaz). Ayar değişikliği için uygulamayı yeniden başlatın.
+Uygulama ayarlarının **tamamı** proje klasöründeki `config.json` dosyasındadır (git dışı, parola içerir): bağlanılacak veritabanları, izinli/yasak şema ve tablolar, izinli fonksiyonlar, hassas (maskelenen) kolonlar, sınırlar, denetim günlüğü ve dosya yolları. [src/main/resources/application.yml](src/main/resources/application.yml) içinde yalnız Spring / sunucu ayarları (adres `127.0.0.1`, port, günlük düzeyi) vardır; `project-sql` ayarı yoktur. Ortam değişkeniyle bağlantı bilgisi verilmez.
 
-| Ortam değişkeni | Karşılığı | Varsayılan |
-|---|---|---|
-| `PROJECT_SQL_PORT` | `server.port` | `8091` |
-| `PROJECT_SQL_VARSAYILAN_HEDEF` | `varsayilan-hedef` | `postgre` |
-| `PG_URL` veya `PG_ADRES`, `PG_PORT`, `PG_VERITABANI` | PostgreSQL adresi (`url` verilirse diğerleri kullanılmaz) | —, `5432`, — |
-| `PG_KULLANICI`, `PG_PAROLA` | Bağlantı kullanıcısı | — |
-| `PG_SEMA`, `PG_IZINLI_SEMALAR` | Varsayılan şema, okunabilen şemalar (virgülle) | `public`, yalnız `sema` |
-| `PG_IZINLI_TABLOLAR`, `PG_YASAK_TABLOLAR` | `tablo`, `sema.tablo`, `*` joker; yasak önceliklidir | boş |
-| `PG_SORGU_IZNI` | `true`: veri okuma (`sql_sorgula`) açık. [Ayrıntı](#sorgu-izni-varsayılan-kapalı) | `false` |
-| `SYBASE_URL`, `SYBASE_ADRES`, `SYBASE_PORT`, `SYBASE_VERITABANI` | Sybase adresi | —, `5000`, — |
-| `SYBASE_KULLANICI`, `SYBASE_PAROLA`, `SYBASE_SEMA`, `SYBASE_IZINLI_SEMALAR` | Sybase kullanıcı ve şemalar (`sema` tablo sahibidir) | `dbo` |
-| `SYBASE_IZINLI_TABLOLAR`, `SYBASE_YASAK_TABLOLAR`, `SYBASE_SORGU_IZNI`, `SYBASE_SURUCU` | Sybase tablo izinleri, sorgu izni, sürücü | sorgu izni `false`, sürücü `otomatik` |
+[config.ornek.json](config.ornek.json) dosyasını `config.json` adıyla kopyalayıp doldurun. Bütün alanlar orada açıklamalıdır. `//` ile yorum yazılabilir; alan adları camelCase (`izinliSemalar`, `sorguIzni`). Yanlış yazılmış bir ayar adı uygulamayı başlatmaz (sessizce yok sayılmaz). `config.json` bulunamazsa uygulama "Baglanilacak veritabani yok" hatasıyla durur. Ayar değişikliği için uygulamayı yeniden başlatın.
 
-**`config.json`**: bu bilgisayara özel değerler ve ek veritabanları. Eski `config.json` biçimindedir, `//` ile yorum yazılabilir; alan adları camelCase (`izinliSemalar`, `sorguIzni`). [config.ornek.json](config.ornek.json) dosyasını `config.json` adıyla kopyalayıp doldurun; `.gitignore` içindedir, yalnız değişen alanları yazmak yeterlidir.
-
-- **IntelliJ / terminal:** proje klasöründeki `config.json` kendiliğinden okunur, ek parametre gerekmez. Değerleri `application.yml` ve ortam değişkenlerinin üzerine yazar.
+- **IntelliJ / terminal:** proje klasöründeki `config.json` kendiliğinden okunur, ek parametre gerekmez.
 - **stdio (OpenCode, Claude Code):** Java'yı istemci kendi klasöründe başlatır. Komuta `--spring.config.additional-location=file:<tam yol>/config.json` ekleyin.
 - **Başka bir yol:** `PROJECT_SQL_CONFIG` ortam değişkeni.
 
-Diğer hedef ayarları `application.yml` içinde doğrudan düzenlenir:
-
-| Alan | Varsayılan | Açıklama |
+| `config.json` alanı | Varsayılan | Açıklama |
 | --- | --- | --- |
-| `izinli-fonksiyonlar` | boş | Yalnızca denetlenmiş, salt okunur kullanıcı fonksiyonları için `sema.fonksiyon`. PostgreSQL'de volatile kullanıcı fonksiyonları açılamaz. |
+| `varsayilanHedef` | ilk hedef | Araçlarda `hedef` verilmezse kullanılan veritabanı |
+| `hedefler.<ad>.tur` | — (zorunlu) | `postgresql` / `sybase` |
+| `url` veya `adres`, `port`, `veritabani` | —, 5432 / 5000, — | `url` verilirse diğerleri kullanılmaz |
+| `kullanici`, `parola` | — | Bağlantı kullanıcısı (yalnız SELECT yetkili olması önerilir) |
+| `sema`, `izinliSemalar` | `public` / `dbo`, yalnız `sema` | Varsayılan şema (Sybase'de tablo sahibi), okunabilen şemalar |
+| `izinliTablolar`, `yasakTablolar` | boş | `tablo`, `sema.tablo`, `*` joker; yasak önceliklidir |
+| `izinliFonksiyonlar` | boş | Yalnızca denetlenmiş, salt okunur kullanıcı fonksiyonları için `sema.fonksiyon`. PostgreSQL'de volatile kullanıcı fonksiyonları açılamaz. |
+| `sorguIzni` | `false` | `true`: veri okuma (`sql_sorgula`) açık. [Ayrıntı](#sorgu-izni-varsayılan-kapalı) |
 | `rol` (PostgreSQL) | `otomatik` | Superuser ile bağlanılırsa sorgular `pg_read_all_data` rolüyle çalışır. Rol adı verilebilir, `yok` kapatır. |
-| `dis-tablolar` (PostgreSQL) | `false` | Foreign table okumaya izin verir |
+| `disTablolar` (PostgreSQL) | `false` | Foreign table okumaya izin verir |
+| `surucu` (Sybase) | `otomatik` | `libs` içinde jConnect varsa o, yoksa jTDS; sabitlemek için `jconnect` / `jtds` |
 | `ozellikler` | boş | Ek JDBC özellikleri, örneğin jTDS ve jConnect için karakter kümesi |
+| `sinirlar` | 100 / 1000 satır, 30 sn ... | Satır, karakter, süre, plan maliyeti sınırları |
+| `hassasKolonlar` | — (zorunlu) | Kolon adında aranan regex listesi; eşleşen kolonlar maskelenir. Maskeleme istenmiyorsa `[]` |
+| `hassasOlmayanKolonlar` | boş | Desene uysa da maskelenmeyecek kolon adları |
+| `denetim`, `ciktiKlasoru`, `iliskiDosyasi`, `tokenDosyasi` | göreli yollar | Göreli yollar çalışma klasörüne göre çözülür; stdio için tam yol verin |
 
-Genel ayarlar: `sinirlar` (satır, karakter, süre, plan maliyeti), `hassas-kolonlar` (kolon adında aranan regex listesi), `hassas-olmayan-kolonlar` (istisnalar), `denetim`, `cikti-klasoru`, `iliski-dosyasi`, `token-dosyasi`. Göreli yollar çalışma klasörüne göre çözülür (IntelliJ: proje klasörü).
+Port `application.yml` içinde `PROJECT_SQL_PORT` (varsayılan `8091`) veya `--server.port=...` ile değişir.
 
 Bağlantı hatasında adres içeren ayrıntı yalnız sunucu günlüğünde (stderr) görünür, modele gitmez. Dosya okuyabilen bir asistan `config.json` dosyasını da okuyabilir; bu yüzden aşağıdaki SELECT yetkili kullanıcı önerisi önemlidir.
 
 ### Birden fazla veritabanı
 
-İstediğiniz kadar PostgreSQL ve Sybase veritabanı tanımlanabilir (5-6 tane de olur). Her biri `hedefler` altında kendi adıyla durur; araçlarda `"hedef": "muhasebe"` gibi seçilir, boş bırakılırsa `varsayilan-hedef` kullanılır. Hazır `postgre` ve `sybase` yalnız örnektir: ortam değişkenleri (`PG_*`, `SYBASE_*`) bu ikisi içindir. Diğerlerini `config.json` içine ekleyin:
+İstediğiniz kadar PostgreSQL ve Sybase veritabanı tanımlanabilir (5-6 tane de olur). Her biri `hedefler` altında kendi adıyla durur; araçlarda `"hedef": "muhasebe"` gibi seçilir, boş bırakılırsa `varsayilanHedef` kullanılır. Şablondaki `postgre` ve `sybase` yalnız örnektir; hepsi `config.json` → `hedefler` içine yazılır:
 
 ```jsonc
 {
@@ -197,10 +192,9 @@ Bağlantı hatasında adres içeren ayrıntı yalnız sunucu günlüğünde (std
 ```
 
 - `tur` zorunludur (`postgresql` / `sybase`). `port`, `sema` verilmezse türün varsayılanı kullanılır (5432/`public`, 5000/`dbo`).
-- Her hedefin `sorgu-izni`, izinli/yasak tablo listeleri ve sürücüsü ayrıdır. Çalışırken aç/kapat servisi de hedef adıyla çalışır.
+- Her hedefin `sorguIzni`, izinli/yasak tablo listeleri ve sürücüsü ayrıdır. Çalışırken aç/kapat servisi de hedef adıyla çalışır.
 - Ad küçük harf, rakam ve alt çizgi olsun (`muhasebe`, `ik_arsiv`).
 - Kullanmadığınız hazır `postgre` / `sybase` hedefleri boş kalabilir; `sql_hedefleri` onları `ayarlandi: false` gösterir.
-- Ortam değişkeniyle **yeni** hedef tanımlanamaz (Spring, `project-sql` önekinde yeni map anahtarını ortam değişkeninden bağlamıyor). Yeni hedefler `config.json` veya `application.yml` içine yazılır.
 
 ## Sorgu izni (varsayılan kapalı)
 
@@ -216,8 +210,7 @@ Hiçbir hedefte izin yoksa `sql_sorgula` MCP araç listesinde hiç görünmez; m
 
 | Nasıl çalıştırıyorsunuz | Ne yapılır |
 |---|---|
-| IntelliJ (HTTP) | Edit Configurations → Environment variables: `PG_SORGU_IZNI=true` (Sybase için `SYBASE_SORGU_IZNI=true`) |
-| OpenCode / stdio (`config.json`) | İlgili hedefe `"sorguIzni": true` yazın, OpenCode'u yeniden açın |
+| IntelliJ, OpenCode, stdio | `config.json` → ilgili hedefe `"sorguIzni": true` yazın, uygulamayı (OpenCode'u) yeniden açın |
 | Terminal, tek seferlik | `java -jar build/libs/project-sql-mcp.jar --project-sql.hedefler.postgre.sorgu-izni=true` |
 
 ```jsonc
@@ -273,7 +266,7 @@ Yanıt örneği: `{"hedefler":{"postgre":true,"sybase":false},"kalici":false,...
 
 `hedef` boşsa `varsayilanHedef` kullanılır. `numeric` ve tarih değerleri hassasiyet kaybolmasın diye metin olarak döner.
 
-Örnek projedeki `/query/external` (bağlantı bilgisini istekle alma) bilerek yoktur: parola modelin bağlamına girer ve model istediği sunucuya bağlanabilirdi. Yeni veritabanı `application.yml` → `hedefler` altına eklenir.
+Örnek projedeki `/query/external` (bağlantı bilgisini istekle alma) bilerek yoktur: parola modelin bağlamına girer ve model istediği sunucuya bağlanabilirdi. Yeni veritabanı `config.json` → `hedefler` altına eklenir.
 
 ## SQL üretme ve çalıştırma
 
@@ -347,7 +340,7 @@ Her iki veritabanında:
 - **Süre:** Sunucu ve sürücü zaman aşımına ek olarak süre dolunca sorgu iptal edilir, yanıt yoksa bağlantı kapatılır.
 - **Gizlilik:** Parola, adres ve kullanıcı adı modele dönen sonuç ve bağlantı hatalarında yer almaz.
 - **Denetim kaydı:** Her çağrı `project-sql.denetim.dosya` (varsayılan `gunluk/denetim.jsonl`) dosyasına yazılır. SQL'deki sabitler `?` olur, sonuç verisi yazılmaz. Kayıt tutulamazsa sorgu çalışmaz.
-- **Ayar güvenliği:** `application.yml` / `config.json` içinde yanlış yazılmış bir ayar adı uygulamayı başlatmaz, sessizce yok sayılmaz.
+- **Ayar güvenliği:** `config.json` içinde yanlış yazılmış bir ayar adı uygulamayı başlatmaz, sessizce yok sayılmaz.
 - **HTTP erişimi:** Yalnız `127.0.0.1` dinlenir; her istek Bearer token ister; `Origin` başlıklı (tarayıcı) istekler 403 alır.
 
 Sınırlar:
@@ -358,7 +351,7 @@ Sınırlar:
 ## Testler
 
 ```powershell
-$env:PROJECT_SQL_TEST_PG_BIN = 'C:/Program Files/PostgreSQL/18/bin'   # isteğe bağlı; yoksa PATH aranır
+$env:PROJECT_SQL_TEST_PG_BIN = 'D:/postgresql/18/bin'   # isteğe bağlı; yoksa PATH aranır
 ./gradlew test
 ```
 

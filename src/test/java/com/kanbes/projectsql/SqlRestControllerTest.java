@@ -28,7 +28,7 @@ class SqlRestControllerTest {
     private String token;
     private int port;
 
-    /** config: ek ayar dosyasi (yoksa yalniz application.yml). */
+    /** config: ayar dosyasi (null ise projedeki config.ornek.json). */
     private ConfigurableApplicationContext baslat(Path config) throws Exception {
         Path tokenDosyasi = klasor.resolve("project-sql-token.txt");
         List<String> args = new ArrayList<>(List.of("--server.port=0",
@@ -36,9 +36,10 @@ class SqlRestControllerTest {
                 "--project-sql.token-dosyasi=" + tokenDosyasi,
                 "--project-sql.cikti-klasoru=" + klasor.resolve("ciktilar"),
                 "--project-sql.denetim.dosya=" + klasor.resolve("gunluk/denetim.jsonl")));
-        if (config != null) {
-            args.add("--spring.config.additional-location=file:" + config.toAbsolutePath());
+        if (config == null) {
+            config = Path.of(System.getProperty("testKok"), "config.ornek.json");
         }
+        args.add("--spring.config.additional-location=file:" + config.toAbsolutePath());
         var baglam = new SpringApplicationBuilder(ProjectSqlMcpApplication.class).run(args.toArray(String[]::new));
         port = ((WebServerApplicationContext) baglam).getWebServer().getPort();
         token = new TokenServisi(tokenDosyasi).okuVeyaOlustur();

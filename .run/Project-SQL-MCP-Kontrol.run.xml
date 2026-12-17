@@ -1,7 +1,7 @@
 <component name="ProjectRunConfigurationManager">
   <!-- Project SQL MCP - baglanti kontrolu: --kontrol hedef (postgre / sybase). Baglanir, surumu ve uyarilari yazar, cikar.
-       Is yerinde Environment variables kismindaki bos degerleri doldur. Parola git'e girmesin diye
-       bu dosyayi doldurduktan sonra paylasma; istersen IntelliJ'de "Store as project file" isaretini kaldir. -->
+       Veritabani ayarlari (adres, kullanici, parola, izinli tablolar, hassas kolonlar ...) proje klasorundeki
+       config.json dosyasindan okunur (sablon: config.ornek.json). Burada yalniz port var. -->
   <configuration default="false" name="Project SQL MCP (Baglanti kontrolu)" type="Application" factoryName="Application">
     <option name="MAIN_CLASS_NAME" value="com.kanbes.projectsql.ProjectSqlMcpApplication" />
     <module name="project-sql-mcp.main" />
@@ -9,26 +9,6 @@
     <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
     <envs>
       <env name="PROJECT_SQL_PORT" value="8091" />
-      <env name="PROJECT_SQL_VARSAYILAN_HEDEF" value="postgre" />
-      <!-- PostgreSQL -->
-      <env name="PG_ADRES" value="localhost" />
-      <env name="PG_PORT" value="5432" />
-      <env name="PG_VERITABANI" value="postgres" />
-      <env name="PG_KULLANICI" value="" />
-      <env name="PG_PAROLA" value="" />
-      <env name="PG_SEMA" value="public" />
-      <env name="PG_IZINLI_SEMALAR" value="public" />
-      <env name="PG_SORGU_IZNI" value="false" />
-      <!-- Sybase (jConnect jar'i libs klasorune konursa otomatik kullanilir) -->
-      <env name="SYBASE_ADRES" value="" />
-      <env name="SYBASE_PORT" value="5000" />
-      <env name="SYBASE_VERITABANI" value="" />
-      <env name="SYBASE_KULLANICI" value="" />
-      <env name="SYBASE_PAROLA" value="" />
-      <env name="SYBASE_SEMA" value="dbo" />
-      <env name="SYBASE_IZINLI_SEMALAR" value="dbo" />
-      <env name="SYBASE_SORGU_IZNI" value="false" />
-      <env name="SYBASE_SURUCU" value="otomatik" />
     </envs>
     <method v="2">
       <option name="Make" enabled="true" />

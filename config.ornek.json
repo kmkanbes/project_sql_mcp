@@ -1,19 +1,38 @@
 {
-  // Bu bilgisayara ozel baglanti bilgileri. Kopyalayip adini config.json yap (git'e girmez).
-  // // ile yorum yazilabilir. Yalniz degistirmek istedigin alanlari yaz; gerisi application.yml'den gelir.
+  // Project SQL MCP ayarlari. Kopyalayip adini config.json yap (git'e girmez, parola icerir).
+  // Uygulama ayarlarinin TAMAMI buradadir: baglanilacak veritabanlari, izinli / yasak tablolar,
+  // hassas (maskelenen) kolonlar, sinirlar, denetim ve dosya yollari. application.yml'de yalniz Spring / port ayari var.
+  // // ile yorum yazilabilir.
   //
   // Nereden okunur:
   //   - IntelliJ / terminal (HTTP): proje klasorundeki config.json kendiliginden okunur.
   //   - OpenCode / Claude Code (stdio): Java'yi istemci baslattigi icin tam yol verilir:
   //       java -jar ProjectPath/build/libs/project-sql-mcp.jar --stdio --spring.config.additional-location=file:ProjectPath/config.json
   //   - Baska bir yol icin PROJECT_SQL_CONFIG ortam degiskeni.
-  // Ortam degiskenleri (PG_*, SYBASE_*) yalniz hazir 'postgre' ve 'sybase' icindir; diger veritabanlari burada tanimlanir.
   // Degisiklik icin uygulamayi (OpenCode'u) yeniden baslat.
 
+  // Araclarda "hedef" verilmezse kullanilan veritabani
   "varsayilanHedef": "postgre",
 
+  // Baglanilacak veritabanlari. Istedigin kadar ekleyebilirsin (5-6 tane de olur).
+  // Ad kucuk harf, rakam ve alt cizgi olsun; araclarda "hedef": "muhasebe" olarak kullanilir.
+  // Alanlar:
+  //   tur                 postgresql / sybase (zorunlu)
+  //   url                 Istege bagli hazir JDBC adresi. Bossa adres, port ve veritabani kullanilir.
+  //   adres, port, veritabani, kullanici, parola
+  //   sema                Varsayilan sema (Sybase'de tablo sahibi). Bossa public / dbo.
+  //   izinliSemalar       Okunabilen semalar. Bossa yalniz 'sema'.
+  //   izinliTablolar      Doluysa yalniz bunlar okunur: tablo, sema.tablo, * joker. Bos = hepsi.
+  //   yasakTablolar       Her durumda engellenir, onceliklidir. Ornek: public.gecici_*
+  //   izinliFonksiyonlar  Yalniz denetlenmis, salt okunur kullanici fonksiyonlari (sema.fonksiyon).
+  //   ozellikler          JDBC surucusune ek baglanti ozellikleri, ornek {"charset": "utf8"}.
+  //   sorguIzni           false (varsayilan): yalniz tablo kesfi. Veri okumak (sql_sorgula) icin true.
+  //   Yalniz PostgreSQL:  disTablolar (foreign table okuma, varsayilan false),
+  //                       rol (otomatik: superuser ise sorgular pg_read_all_data rolune duser; 'yok' kapatir)
+  //   Yalniz Sybase:      surucu (otomatik: libs icinde jConnect varsa o, yoksa jTDS; sabitlemek icin jconnect / jtds)
   "hedefler": {
     "postgre": {
+      "tur": "postgresql",
       "adres": "localhost",
       "port": 5432,
       "veritabani": "postgres",
@@ -21,9 +40,15 @@
       "parola": "",
       "sema": "public",
       "izinliSemalar": ["public"],
-      "sorguIzni": false          // varsayilan: yalniz tablo kesfi. Veri okumak (sql_sorgula) icin true
+      "izinliTablolar": [],
+      "yasakTablolar": [],
+      "izinliFonksiyonlar": [],
+      "disTablolar": false,
+      "rol": "otomatik",
+      "sorguIzni": false
     },
     "sybase": {
+      "tur": "sybase",
       "adres": "",
       "port": 5000,
       "veritabani": "",
@@ -31,25 +56,66 @@
       "parola": "",
       "sema": "dbo",
       "izinliSemalar": ["dbo"],
+      "izinliTablolar": [],
+      "yasakTablolar": [],
+      "izinliFonksiyonlar": [],
+      "surucu": "otomatik",
       "sorguIzni": false
     }
 
-    // Istedigin kadar veritabani ekleyebilirsin (5-6 tane de olur). Her biri yeni bir ad + tur (postgresql / sybase).
-    // Ad kucuk harf, rakam ve alt cizgi olsun; araclarda "hedef": "muhasebe" olarak kullanilir.
     // ,"muhasebe": {
     //   "tur": "postgresql", "adres": "muhasebe-db", "veritabani": "muhasebe",
-    //   "kullanici": "", "parola": "", "sema": "public", "izinliSemalar": ["public", "rapor"], "sorguIzni": false
+    //   "kullanici": "", "parola": "", "sema": "public", "izinliSemalar": ["public", "rapor"],
+    //   "yasakTablolar": ["public.gecici_*"], "sorguIzni": false
     // }
     // ,"personel": {
     //   "tur": "sybase", "adres": "", "port": 5000, "veritabani": "personel",
     //   "kullanici": "", "parola": "", "sema": "dbo", "surucu": "otomatik", "sorguIzni": false
     // }
-  }
+  },
+
+  "sinirlar": {
+    "varsayilanSatir": 100,             // sql_sorgula varsayilan satir sayisi
+    "enFazlaSatir": 1000,
+    "enFazlaKarakter": 40000,           // tum sonuc
+    "enFazlaHucreKarakter": 2000,       // tek hucre
+    "enFazlaSqlKarakter": 20000,        // gelen SQL metni
+    "zamanAsimiSaniye": 30,
+    "baglantiZamanAsimiSaniye": 10,
+    "enFazlaPlanMaliyeti": 0            // PostgreSQL tahmini plan maliyeti; 0 = sinir yok
+  },
+
+  // Kolon adinda (buyuk/kucuk harf farketmez) aranan regex'ler. Eslesen kolonlar maskelenir.
+  // Zorunlu alan: maskeleme istenmiyorsa bos liste [] yaz.
+  "hassasKolonlar": [
+    "parola",
+    "sifre",
+    "passw",
+    "(^|_)pwd($|_)",
+    "secret",
+    "api_?key",
+    "private_?key",
+    "(^|_)token$",
+    "access_?token",
+    "credential",
+    "tckn",
+    "tc_?(kimlik|no)",
+    "kimlik_?no",
+    "iban",
+    "kart_?no",
+    "card_?n(o|umber)",
+    "cvv"
+  ],
+  // Yukaridakilere uysa da maskelenmeyecek kolonlarin tam adlari
+  "hassasOlmayanKolonlar": [],
 
   // Goreli yollar calisma klasorune gore cozulur; stdio'da calisma klasoru istemcinin (OpenCode) projesidir.
-  // Ciktilarin SQL MCP klasorunde kalmasi icin tam yol ver (ProjectPath yerine klasorun yolu):
-  // ,"ciktiKlasoru": "ProjectPath/ciktilar"
-  // ,"denetim": { "dosya": "ProjectPath/gunluk/denetim.jsonl" }
-  // ,"iliskiDosyasi": "ProjectPath/iliskiler.json"
-  // ,"tokenDosyasi": "ProjectPath/project-sql-token.txt"
+  // Ciktilarin SQL MCP klasorunde kalmasi icin tam yol ver (ProjectPath yerine klasorun yolu).
+  "denetim": {
+    "acik": true,
+    "dosya": "gunluk/denetim.jsonl"     // ornek: "ProjectPath/gunluk/denetim.jsonl"
+  },
+  "ciktiKlasoru": "ciktilar",           // ornek: "ProjectPath/ciktilar"
+  "iliskiDosyasi": "iliskiler.json",    // ornek: "ProjectPath/iliskiler.json"
+  "tokenDosyasi": "project-sql-token.txt" // ornek: "ProjectPath/project-sql-token.txt"
 }

@@ -26,7 +26,9 @@ public final class AyarlarDonusturucu {
     /** kok: goreli dosya yollarinin (cikti, denetim, iliski) cozuldugu klasor; normalde calisma klasoru. */
     public static Ayarlar donustur(ProjectSqlProperties p, Path kok) {
         if (p.hedefler() == null || p.hedefler().isEmpty()) {
-            throw hata("project-sql.hedefler bos");
+            throw hata("Baglanilacak veritabani yok: config.json bulunamadi veya icindeki hedefler bos. "
+                    + "config.ornek.json dosyasini config.json olarak kopyalayip doldurun (stdio: "
+                    + "--spring.config.additional-location=file:<tam yol>/config.json).");
         }
         Map<String, Hedef> hedefler = new LinkedHashMap<>();
         p.hedefler().forEach((anahtar, deger) -> {
@@ -56,7 +58,7 @@ public final class AyarlarDonusturucu {
                 s.baglantiZamanAsimiSaniye(), s.enFazlaPlanMaliyeti());
 
         if (p.hassasKolonlar() == null) {
-            throw hata("project-sql.hassas-kolonlar yok. Maskeleme istenmiyorsa bos liste ([]) yaz.");
+            throw hata("config.json icinde hassasKolonlar yok. Maskeleme istenmiyorsa bos liste ([]) yaz.");
         }
         List<Pattern> hassas = new ArrayList<>();
         for (String desen : temiz(p.hassasKolonlar(), "hassas-kolonlar")) {

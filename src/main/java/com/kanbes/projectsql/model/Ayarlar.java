@@ -9,7 +9,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Dogrulanmis calisma ayarlari. application.yml (project-sql.*) degerlerinden
+ * Dogrulanmis calisma ayarlari. config.json (project-sql.*) degerlerinden
  * {@link com.kanbes.projectsql.config.AyarlarDonusturucu} uretir; uygulama boyunca degismez.
  */
 public record Ayarlar(String varsayilanHedef, Map<String, Hedef> hedefler, Sinirlar sinirlar,
@@ -52,9 +52,8 @@ public record Ayarlar(String varsayilanHedef, Map<String, Hedef> hedefler, Sinir
                     "Bilinmeyen hedef: " + ad + ". Tanimli hedefler: " + hedefler.keySet());
         }
         if (!hedef.dolu()) {
-            throw new SqlHatasi("AYAR_HATASI", "'" + ad + "' hedefinin baglanti bilgileri bos. Kullanici ortam "
-                    + "degiskenlerini (IntelliJ calistirma ayari) veya application.yml icindeki adres, veritabani, "
-                    + "kullanici ve parola alanlarini doldurmali.");
+            throw new SqlHatasi("AYAR_HATASI", "'" + ad + "' hedefinin baglanti bilgileri bos. Kullanici config.json "
+                    + "icinde bu hedefin adres (veya url), veritabani, kullanici ve parola alanlarini doldurmali.");
         }
         return hedef;
     }

@@ -6,13 +6,13 @@
 |---|---|---|
 | Kim başlatır | Siz (IntelliJ Run veya `java -jar`), istemci adrese bağlanır | İstemci (OpenCode vb.) Java sürecini kendisi açar ve kapatır |
 | Adres | `http://127.0.0.1:8091/mcp` (yalnız bu bilgisayar) | Yok |
-| Bağlantı bilgisi | Ortam değişkenleri (`.run/*.run.xml`) ve/veya proje klasöründeki `config.json` (otomatik) | `config.json` (`--spring.config.additional-location`) |
+| Bağlantı bilgisi | Proje klasöründeki `config.json` (otomatik) | `config.json` (`--spring.config.additional-location`) |
 | Token | `project-sql-token.txt` otomatik oluşturulur | Gerekmez |
 | Ek olarak | Aynı portta REST: `POST /api/sql/...` | — |
 
 ## stdio ile bağlanma
 
-OpenCode için [stdio ayarına](OPENCODE.md#stdio-ile-bağlantı) geçin. stdio'da Java'yı istemci başlattığı için IntelliJ'deki ortam değişkenleri geçmez. Bağlantı bilgisi `config.json` dosyasından okunur ([config.ornek.json](config.ornek.json) şablonundan kopyalayın). Aşağıdaki diğer istemci örnekleri ayrıca test edilmedi.
+OpenCode için [stdio ayarına](OPENCODE.md#stdio-ile-bağlantı) geçin. stdio'da Java'yı istemci başlattığı için `config.json` tam yolla verilir ([config.ornek.json](config.ornek.json) şablonundan kopyalayın). Aşağıdaki diğer istemci örnekleri ayrıca test edilmedi.
 
 Claude Code için SQL MCP kökünde PowerShell'den çalıştırın.
 
@@ -38,7 +38,7 @@ LM Studio ve `mcpServers` biçimini kullanan diğer istemcilerde `ProjectPath` y
 
 ## HTTP sunucusu
 
-**IntelliJ IDEA**: projeyi Gradle projesi olarak açın (Gradle JVM: 21). Eşitlemeden sonra çalıştırma listesinden **Project SQL MCP (HTTP)** seçin ([.run/Project-SQL-MCP-HTTP.run.xml](.run/Project-SQL-MCP-HTTP.run.xml)). Edit Configurations → Environment variables içinde `PG_*` / `SYBASE_*` değerlerini doldurup Run veya Debug'a basın. Port `PROJECT_SQL_PORT` (varsayılan 8091). Modül adı farklıysa projenin `main` modülünü seçin.
+**IntelliJ IDEA**: projeyi Gradle projesi olarak açın (Gradle JVM: 21). Eşitlemeden sonra çalıştırma listesinden **Project SQL MCP (HTTP)** seçin ([.run/Project-SQL-MCP-HTTP.run.xml](.run/Project-SQL-MCP-HTTP.run.xml)). Bağlantı bilgileri proje klasöründeki `config.json`'dan okunur ([config.ornek.json](config.ornek.json) şablonundan kopyalayıp doldurun); ardından Run veya Debug'a basın. Port `PROJECT_SQL_PORT` (varsayılan 8091). Modül adı farklıysa projenin `main` modülünü seçin.
 
 **Terminalden** SQL MCP proje dizininde çalıştırın; oradaki `config.json` kendiliğinden okunur. Durdurmak için Ctrl+C kullanın.
 
@@ -137,15 +137,15 @@ Sonra sırayla:
 | `project-sql failed`, `Connection closed` (stdio) | JAR veya `config.json` yolu yanlış, `--stdio` eksik ya da `java` 21'den eski. Elle deneyin: `java -jar <jar> --kontrol postgre --spring.config.additional-location=file:<config.json>` |
 | `UnsupportedClassVersionError` ... `class file version 65.0` (çalıştırırken) | Jar'ı çalıştıran Java 21'den eski. İstemci ayarında `java` yerine Java 21'in tam yolunu yazın, örnek `C:/Java/jdk-21/bin/java.exe` ([OPENCODE.md](OPENCODE.md#java-yolu-iş-yerinde-farklıysa)). |
 | `Unsupported class file major version 69` (derlerken) | Gradle Java 25 ile çalışıyor. `JAVA_HOME` (IntelliJ: Gradle JVM) Java 21 olmalı. |
-| `APPLICATION FAILED TO START` ... `project-sql` | `application.yml` / `config.json` içinde yanlış yazılmış ayar adı veya geçersiz değer. Mesajdaki alan adını düzeltin. |
-| `AYAR_HATASI: ... baglanti bilgileri bos` | O hedefin adres/veritabanı/kullanıcı değeri boş: ortam değişkenlerini veya `config.json`'yi doldurun. |
+| `APPLICATION FAILED TO START` ... `project-sql` | `config.json` içinde yanlış yazılmış ayar adı veya geçersiz değer. Mesajdaki alan adını düzeltin. |
+| `AYAR_HATASI: ... baglanti bilgileri bos` | O hedefin adres/veritabanı/kullanıcı değeri boş: `config.json`'da doldurun. `Baglanilacak veritabani yok` ise `config.json` bulunamadı (yol / `--spring.config.additional-location`). |
 | `401` (HTTP) | İstemcinin doğru `project-sql-token.txt` dosyasını okuduğunu doğrulayıp istemciyi yeniden başlatın. |
 | `403 ORIGIN_RED` | Tarayıcıdan gelen istekler kapalıdır; Postman/PowerShell veya MCP istemcisi kullanın. |
 | `Connection refused` (HTTP) | Sunucu çalışmıyor: `Test-NetConnection 127.0.0.1 -Port 8091` |
 | HTTP 405 | Tarayıcı yerine POST isteği veya MCP istemcisi kullanın. |
-| `SQLState 28P01` | Veritabanı parolası yanlış (`PG_PAROLA` veya `config.json` → `parola`). |
-| `TABLO_YASAK` / şema izinli değil | Şemayı `izinli-semalar` listesine ekleyin (`PG_IZINLI_SEMALAR=public,trade`). |
-| `SORGU_KAPALI` / `sql_sorgula` listede yok | Sorgu izni varsayılan kapalı. `PG_SORGU_IZNI=true`, `config.json` → `"sorguIzni": true` veya `POST /api/sql/sorgu-izni` ([ayrıntı](README.md#sorgu-izni-varsayılan-kapalı)). |
+| `SQLState 28P01` | Veritabanı parolası yanlış (`config.json` → `parola`). |
+| `TABLO_YASAK` / şema izinli değil | Şemayı `config.json` → `izinliSemalar` listesine ekleyin (`["public", "trade"]`). |
+| `SORGU_KAPALI` / `sql_sorgula` listede yok | Sorgu izni varsayılan kapalı. `config.json` → `"sorguIzni": true` veya `POST /api/sql/sorgu-izni` ([ayrıntı](README.md#sorgu-izni-varsayılan-kapalı)). |
 | `SURUCU_YOK` (Sybase) | `surucu: jconnect` seçili ama jar yok: jConnect jar'ını `libs/` içine koyup Gradle'ı yenileyin. |
 | `project-sql` listede hiç yok / `No MCP servers configured` | Ayar dosyası OpenCode'u çalıştırdığınız klasörde değil; 2.x'te kayıt `mcp.servers` yerine doğrudan `mcp` altına yazılmış; ya da OpenCode yeni kurulduysa terminal kapatılıp açılmamış. Ayarda `{file:...}` varsa gösterdiği dosya eksik olabilir; o zaman bütün ayar yok sayılır. |
 

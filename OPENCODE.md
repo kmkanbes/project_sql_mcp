@@ -27,7 +27,7 @@
 }
 ```
 
-stdio'da Java'yı OpenCode başlatır; IntelliJ'deki ortam değişkenleri buraya geçmez. Bağlantı bilgileri `config.json` içinden okunur ([config.ornek.json](config.ornek.json) şablonu). `config.json` içinde `ciktiKlasoru`, `denetim.dosya` ve `iliskiDosyasi` için tam yol verin; aksi halde bu dosyalar OpenCode'u açtığınız projenin klasörüne yazılır. Sorgu izni varsayılan kapalıdır: yalnız tablo keşfi yapılır ve `sql_sorgula` listede görünmez. Veri okumak için `config.json` içinde hedefe `"sorguIzni": true` ekleyin ([ayrıntı](README.md#sorgu-izni-varsayılan-kapalı)).
+stdio'da Java'yı OpenCode başlatır. Bağlantı bilgileri `config.json` içinden okunur ([config.ornek.json](config.ornek.json) şablonu). `config.json` içinde `ciktiKlasoru`, `denetim.dosya` ve `iliskiDosyasi` için tam yol verin; aksi halde bu dosyalar OpenCode'u açtığınız projenin klasörüne yazılır. Sorgu izni varsayılan kapalıdır: yalnız tablo keşfi yapılır ve `sql_sorgula` listede görünmez. Veri okumak için `config.json` içinde hedefe `"sorguIzni": true` ekleyin ([ayrıntı](README.md#sorgu-izni-varsayılan-kapalı)).
 
 ### Java yolu (iş yerinde farklıysa)
 

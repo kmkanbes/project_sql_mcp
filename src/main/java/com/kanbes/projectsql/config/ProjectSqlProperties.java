@@ -6,7 +6,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
- * application.yml icindeki {@code project-sql.*} ayarlari. Bilinmeyen anahtar baslangicta hata verir:
+ * config.json icindeki uygulama ayarlari ({@code project-sql.*} olarak baglanir; application.yml'de bu ayar yoktur). Bilinmeyen anahtar baslangicta hata verir:
  * yazim yanlisi yuzunden bir kontrol sessizce devre disi kalmasin.
  * Degerler {@link AyarlarDonusturucu} ile dogrulanip {@link com.kanbes.projectsql.model.Ayarlar} olur.
  */

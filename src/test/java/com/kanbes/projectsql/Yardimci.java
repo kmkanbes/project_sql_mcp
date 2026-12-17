@@ -50,7 +50,7 @@ final class Yardimci {
     }
 
     /** Uygulamanin yaptigi gibi baglar (bilinmeyen anahtar hata) ve dogrular. Goreli yollar dosyanin klasorune gore. */
-    /** Dosyalar sirayla katmanlanir: sonraki oncekinin ustune yazar (application.yml, sonra config.json gibi). */
+    /** Dosyalar sirayla katmanlanir: sonraki oncekinin ustune yazar (config.ornek.json, sonra config.json gibi). */
     static Ayarlar ayarlar(Path yml, Path... ustteki) {
         try {
             var ortam = new StandardEnvironment();

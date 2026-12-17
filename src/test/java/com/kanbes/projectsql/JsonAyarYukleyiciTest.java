@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.core.io.FileSystemResource;
 
-/** config.json: yorumlu JSON, eski config.json bicimi, application.yml'nin ustune yazma. */
+/** config.json: yorumlu JSON, eski config.json bicimi, katmanlama (config.ornek.json ustune yazma). */
 class JsonAyarYukleyiciTest {
 
     @TempDir
@@ -25,8 +25,7 @@ class JsonAyarYukleyiciTest {
 
     @BeforeEach
     void hazirla() throws IOException {
-        yml = Files.copy(Path.of(System.getProperty("testKok"), "src/main/resources/application.yml"),
-                klasor.resolve("application.yml"));
+        yml = Files.copy(Path.of(System.getProperty("testKok"), "config.ornek.json"), klasor.resolve("config.ornek.json"));
     }
 
     private Path json(String metin) throws IOException {
@@ -54,7 +53,7 @@ class JsonAyarYukleyiciTest {
         assertEquals(List.of("public", "trade"), a.hedef("postgre").izinliSemalar());
         assertTrue(a.hedef("postgre").sorguIzni());
         assertEquals("p", a.hedef("postgre").parola());
-        assertEquals(5432, a.hedef("postgre").port()); // application.yml'den
+        assertEquals(5432, a.hedef("postgre").port()); // config.ornek.json'dan
         assertFalse(a.hedef("muhasebe").sorguIzni());
         assertEquals(Ayarlar.Tur.SYBASE, a.hedef("personel").tur());
         assertEquals(50, a.sinirlar().varsayilanSatir());

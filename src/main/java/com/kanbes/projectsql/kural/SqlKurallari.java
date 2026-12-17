@@ -48,7 +48,7 @@ public final class SqlKurallari {
             "stop", Set.of("database", "engine", "server", "java", "external"), "comment", Set.of("on"),
             "validate", Set.of("table", "database", "index"));
 
-    /** Sybase'de izinli yerlesik fonksiyonlar; digerleri application.yml izinli-fonksiyonlar ile acilir. */
+    /** Sybase'de izinli yerlesik fonksiyonlar; digerleri config.json izinliFonksiyonlar ile acilir. */
     private static final Set<String> SYBASE_FONKSIYONLARI = Set.of(
             "count", "count_big", "sum", "avg", "min", "max", "stddev", "stdev", "stddev_pop", "stddev_samp", "variance",
             "var", "var_pop", "var_samp", "list", "abs", "acos", "asin", "atan", "atan2", "atn2", "ceiling", "ceil", "cos",
@@ -184,7 +184,7 @@ public final class SqlKurallari {
 
     public static SqlHatasi fonksiyonHatasi(String ad, String neden) {
         return new SqlHatasi("FONKSIYON_YASAK", "'" + ad + "' fonksiyonu kullanilamaz: " + neden
-                + ". Guvenliyse kullanici application.yml izinli-fonksiyonlar listesine ekleyebilir.");
+                + ". Guvenliyse kullanici config.json izinliFonksiyonlar listesine ekleyebilir.");
     }
 
     public static void sybaseFonksiyonlari(SqlMetni m, Hedef hedef) {
