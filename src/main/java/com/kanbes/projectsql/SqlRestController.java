@@ -14,7 +14,7 @@ import io.modelcontextprotocol.spec.McpSchema;
 import io.modelcontextprotocol.spec.McpStatelessServerTransport;
 import java.io.IOException;
 import java.net.InetSocketAddress;
-import java.security.MessageDigest;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
@@ -32,10 +32,10 @@ final class SqlRestController implements AutoCloseable {
     private final Tasiyici tasiyici = new Tasiyici();
     private final McpJsonMapper json = McpJsonDefaults.getMapper();
     private final Map<String, Ana.Arac> yollar = new HashMap<>();
-    private final byte[] yetki;
+    private final Path config;
 
-    SqlRestController(int port, String token, List<Ana.Arac> araclar, String talimat) throws IOException {
-        yetki = ("Bearer " + token).getBytes(UTF_8);
+    SqlRestController(int port, Path config, List<Ana.Arac> araclar, String talimat) throws IOException {
+        this.config = config;
         for (var a : araclar) {
             yollar.put("/api/sql/" + a.tool().name().substring(4).replace('_', '-'), a);
         }
@@ -86,13 +86,18 @@ final class SqlRestController implements AutoCloseable {
         var headers = x.getRequestHeaders();
         if (headers.containsKey("Origin")) return hata(403, "ORIGIN_RED");
         String auth = headers.getFirst("Authorization");
-        if (auth == null || !MessageDigest.isEqual(yetki, auth.getBytes(UTF_8))) {
-            x.getResponseHeaders().set("WWW-Authenticate", "Bearer");
-            return hata(401, "YETKISIZ");
+        try {
+            if (!HttpTokenServisi.yetkili(config, auth, false)) {
+                x.getResponseHeaders().set("WWW-Authenticate", "Bearer");
+                return hata(401, "YETKISIZ");
+            }
+        } catch (IOException e) {
+            return hata(503, "TOKEN_DOSYASI");
         }
         String yol = x.getRequestURI().getPath();
+        boolean yenile = yol.equals("/api/token/yenile");
         Ana.Arac arac = yollar.get(yol);
-        if (arac == null && !yol.equals("/mcp")) return hata(404, "YOL_YOK");
+        if (!yenile && arac == null && !yol.equals("/mcp")) return hata(404, "YOL_YOK");
         if (!"POST".equals(x.getRequestMethod())) {
             x.getResponseHeaders().set("Allow", "POST");
             return hata(405, "POST_GEREKLI");
@@ -103,6 +108,16 @@ final class SqlRestController implements AutoCloseable {
         }
         byte[] veri = x.getRequestBody().readNBytes(SINIR + 1);
         if (veri.length > SINIR) return hata(413, "ISTEK_BUYUK");
+        if (yenile) {
+            var istek = json.readValue(veri, new TypeRef<Map<String,Object>>() {});
+            if (istek == null || !istek.isEmpty()) return hata(400, "BOS_NESNE_GEREKLI");
+            try {
+                if (!HttpTokenServisi.yetkili(config, auth, true)) return hata(401, "YETKISIZ");
+                return new Yanit(200, Map.of("yenilendi", true));
+            } catch (IOException e) {
+                return hata(503, "TOKEN_DOSYASI");
+            }
+        }
         if (arac == null) return mcpIstegi(new String(veri, UTF_8));
         Map<String, Object> a = json.readValue(veri, new TypeRef<Map<String, Object>>() {});
         if (a == null || !(arac.tool().inputSchema().get("properties") instanceof Map<?, ?> alanlar)

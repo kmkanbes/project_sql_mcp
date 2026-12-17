@@ -48,14 +48,14 @@ Aynı PowerShell penceresinde 3. adıma geç. Yeni oturum açtığında `PROJECT
 
 ## 2B. Streamable HTTP ile bağlantı
 
-İlk adımı uyguladığın PowerShell penceresinde çalıştır. Token yerel HTTP sunucusu için üretilir. Veritabanı kimlik bilgilerinden bağımsızdır.
+Java ilk açılışta etkin `config.json` dosyasının yanında `project-sql-token.txt` oluşturur. Sunucu hazır olduğunda örnekteki `D:/deneme` yolunu token dosyasının gerçek diziniyle değiştirin.
 
 ```powershell
-$env:PROJECT_SQL_HTTP_TOKEN = [guid]::NewGuid().ToString('N')
 $server = Start-Process -FilePath 'java' -ArgumentList "-jar `"$jar`" --config `"$config`" --http --port 8091" -WindowStyle Hidden -PassThru
+$tokenPath = Join-Path (Split-Path -Parent $config) 'project-sql-token.txt'
 ```
 
-OpenCode'u aynı PowerShell penceresinden başlat. Sunucu ve OpenCode aynı token değerini devralır. Sunucu yalnızca yerel bilgisayarı dinler. Portu değiştirirsen URL'yi de güncelle.
+[Token oluşturma ve yenileme](README.md#http-token-yönetimi)
 
 ```json
 {
@@ -67,7 +67,7 @@ OpenCode'u aynı PowerShell penceresinden başlat. Sunucu ve OpenCode aynı toke
         "url": "http://127.0.0.1:8091/mcp",
         "oauth": false,
         "headers": {
-          "Authorization": "Bearer {env:PROJECT_SQL_HTTP_TOKEN}"
+          "Authorization": "Bearer {file:D:/deneme/project-sql-token.txt}"
         }
       }
     }
@@ -95,7 +95,7 @@ Gerçek bağlantıyı sınamak için yapılandırdığın hedefle `sql_baglanti_
 |---|---|
 | Sunucu listede yok | Proje kökünü, `opencode --version` çıktısını ve `mcp.servers.project-sql` konumunu kontrol et. |
 | Stdio süreci kapanıyor | `Test-Path "$env:PROJECT_SQL_HOME/build/libs/project-sql-mcp.jar"` ve `java -version` çalıştır. |
-| HTTP 401 | OpenCode'u sunucuyla aynı token değerini taşıyan terminalden başlat. |
+| HTTP 401 | Token dosya yolunu kontrol et ve yenileme sonrası OpenCode’u yeniden başlat. |
 | HTTP bağlantısı reddedildi | `$server.HasExited` ve `Test-NetConnection 127.0.0.1 -Port 8091` ile kontrol et. |
 | HTTP 405 | Sunucu POST kabul eder. Bağlantıyı `opencode mcp list` ile dene. |
 
@@ -121,7 +121,7 @@ HTTP modunda OpenCode `/mcp` adresini kullanır. REST istemcileri aşağıdaki y
 HTTP sunucusunu başlattığın PowerShell penceresinde hedefleri listele. Bu istek veritabanı bağlantısı açmaz.
 
 ```powershell
-$headers = @{ Authorization = "Bearer $env:PROJECT_SQL_HTTP_TOKEN" }
+$headers = @{ Authorization = "Bearer $(Get-Content -Raw -LiteralPath $tokenPath)" }
 Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8091/api/sql/hedefleri' -Headers $headers -ContentType 'application/json' -Body '{}'
 ```
 

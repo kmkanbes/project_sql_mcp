@@ -6,7 +6,7 @@ Sunucu iki şekilde çalışır. Her iki yolda da aynı araçlar sunulur. Bir is
 |---|---|---|
 | Kim başlatır | İstemci (OpenCode vb.) Java sürecini kendisi açar ve kapatır | Siz elle başlatırsınız, istemci adrese bağlanır |
 | Adres | Yok | `http://127.0.0.1:8091/mcp` (yalnız bu bilgisayar) |
-| Token | Gerekmez | `PROJECT_SQL_HTTP_TOKEN` zorunlu |
+| Token | Gerekmez | `project-sql-token.txt` otomatik oluşturulur |
 | Ne zaman | Tek istemci, en kolay kurulum | Aynı sunucuyu birden çok istemci, Postman veya REST ile paylaşmak |
 | Ek olarak | — | Aynı portta REST: `POST /api/sql/...` |
 
@@ -120,99 +120,28 @@ Sunucuyu siz başlatırsınız. Sunucu yalnız `127.0.0.1` adresini dinler. Her 
 
 ### 2.1 Sunucuyu başlatma
 
-Proje klasöründe bir PowerShell penceresi açın:
-
 ```powershell
-$env:PROJECT_SQL_HTTP_TOKEN = [guid]::NewGuid().ToString('N')
-$server = Start-Process -FilePath 'java' -ArgumentList '-jar build\libs\project-sql-mcp.jar --config config.json --http --port 8091' -WindowStyle Hidden -PassThru
+java -jar build/libs/project-sql-mcp.jar --config config.json --http --port 8091
 ```
 
-- Token tanımlı değilse sunucu açılmaz ve `PROJECT_SQL_HTTP_TOKEN ayarlanmali.` der.
-- `--port` verilmezse 8091 kullanılır.
-- İşiniz bitince aynı pencerede sunucuyu kapatın:
+Sunucu ilk kez başlatıldığında etkin ayar dosyasının yanında `project-sql-token.txt` oluşur. Durdurmak için Ctrl+C kullanın.
 
-  ```powershell
-  Stop-Process -InputObject $server
-  ```
+### 2.2 OpenCode 2.x
 
-İstemci, sunucuyla **aynı token değerini** bilmelidir. En kolayı istemciyi aynı PowerShell penceresinden başlatmaktır; böylece ortam değişkenini devralır. Her seferinde uğraşmak istemezseniz token'ı kullanıcı ortam değişkeni olarak kalıcı kaydedin (yeni açılan pencerelerde geçerli olur):
+[README.md](README.md#http-token-yönetimi) içinde elle eklenecek OpenCode ayarını ve Java veya REST ile yenileme komutlarını bulabilirsiniz.
 
-```powershell
-[Environment]::SetEnvironmentVariable('PROJECT_SQL_HTTP_TOKEN', [guid]::NewGuid().ToString('N'), 'User')
-```
+### 2.3 Diğer HTTP istemcileri
 
-### 2.2 OpenCode 2.x (2.5.1 ile denendi)
-
-```json
-{
-  "$schema": "https://opencode.ai/config.json",
-  "mcp": {
-    "servers": {
-      "project-sql": {
-        "type": "remote",
-        "url": "http://127.0.0.1:8091/mcp",
-        "oauth": false,
-        "headers": {
-          "Authorization": "Bearer {env:PROJECT_SQL_HTTP_TOKEN}"
-        }
-      }
-    }
-  }
-}
-```
-
-- `{env:...}` ile token dosyaya yazılmaz, ortam değişkeninden okunur. Değişken tanımlı değilse boş metin olur ve bağlantı `401` alır.
-- `oauth: false` şarttır. Yazılmazsa 2.x uzak sunucularda OAuth açık sayar.
-
-**Masaüstü uygulaması veya ortam değişkeni taşımayan başlatma için:** OpenCode başlat menüsünden açılınca terminaldeki `$env:` değerini görmez. Bu durumda token'ı bir dosyadan okutun. Örnekteki sunucu kaydında `headers` alanını aşağıdaki gibi düzenleyin.
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer {file:./token.txt}"
-  }
-}
-```
-
-`token.txt` ayar dosyasının yanında durur ve yalnız token'ı içerir, sonunda satır sonu olmamalıdır. Sunucuyu aynı token ile başlatın:
-
-```powershell
-$tok = [guid]::NewGuid().ToString('N')
-[IO.File]::WriteAllText("$PWD\token.txt", $tok)   # uygulama projesinin kökünde
-$env:PROJECT_SQL_HTTP_TOKEN = $tok
-# ardından 2.1'deki Start-Process komutu
-```
-
-`token.txt` dosyasını `.gitignore` listesine ekleyin.
-
-> **Dikkat (2.5.1'de görüldü):** `{file:...}` ile gösterilen dosya yoksa OpenCode hata vermez; **bütün ayar dosyasını** yok sayar ve `No MCP servers configured` der. Bu durumda yalnız project-sql değil, aynı dosyadaki ve genel ayardaki diğer sunucular da kaybolur. Bu mesajı görürseniz önce `token.txt` dosyasının yerinde olup olmadığına bakın.
-
-Sunucu çalışırken, uygulama projesinin kökünde:
-
-```powershell
-opencode mcp list
-```
-
-Beklenen çıktı: `✓ project-sql connected`. Token farklıysa `401` hatası görürsünüz.
-
-### 2.3 Diğer HTTP istemcileri (denenmedi)
-
-Claude Code:
-
-```powershell
-claude mcp add --transport http project-sql http://127.0.0.1:8091/mcp --header "Authorization: Bearer $env:PROJECT_SQL_HTTP_TOKEN"
-```
-
-Bu komut token'ın o anki değerini Claude Code ayarına yazar. Token değişirse kaydı yeniden ekleyin.
-
-Streamable HTTP destekleyen başka bir istemci için gereken bilgiler: adres `http://127.0.0.1:8091/mcp`, yöntem POST, başlık `Authorization: Bearer <token>`.
+Streamable HTTP adresi `http://127.0.0.1:8091/mcp` ve başlığı `Authorization: Bearer <token>` olarak ayarlayın. Tokenı yerel dosyadan alın. Yenilemeden sonra istemciye dosyayı tekrar okutun.
 
 ### 2.4 REST ile doğrudan kullanım
+
+Komutları token dosyasının bulunduğu dizinde ikinci bir PowerShell penceresinden çalıştırın.
 
 HTTP modunda aynı portta REST yolları da açıktır. Tüm yollar `POST` ve JSON gövde alır:
 
 ```powershell
-$h = @{ Authorization = "Bearer $env:PROJECT_SQL_HTTP_TOKEN" }
+$h = @{ Authorization = "Bearer $(Get-Content -Raw -LiteralPath ./project-sql-token.txt)" }
 Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8091/api/sql/baglanti-kontrol' -Headers $h -ContentType 'application/json' -Body '{"hedef":"postgre"}'
 Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8091/api/sql/sema-aktar' -Headers $h -ContentType 'application/json' -Body '{"hedef":"postgre","sema":"public"}'
 Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8091/api/sql/tablo-aktar' -Headers $h -ContentType 'application/json' -Body '{"hedef":"postgre","sema":"public","tablo":"urun"}'
@@ -240,7 +169,7 @@ Sonra sırayla:
 |---|---|
 | `project-sql failed`, `Connection closed` (stdio) | JAR veya config yolu yanlış, ya da `java` 21'den eski. Komutu elle çalıştırın: `java -jar <jar> --config <config> --kontrol` |
 | `Unsupported class file major version 69` (derlerken) | Gradle Java 25 ile çalışıyor. `JAVA_HOME` değerini Java 21 yapın. |
-| `401` (HTTP) | İstemcinin gördüğü token ile sunucununki farklı. İstemciyi sunucuyu başlattığınız pencereden açın. |
+| `401` (HTTP) | İstemcinin doğru `project-sql-token.txt` dosyasını okuduğunu doğrulayıp istemciyi yeniden başlatın. |
 | `Connection refused` (HTTP) | Sunucu çalışmıyor: `$server.HasExited`, `Test-NetConnection 127.0.0.1 -Port 8091` |
 | `SQLState 28P01` | Veritabanı parolası yanlış (`config.json` → `parola`). |
 | `TABLO_YASAK` / şema izinli değil | Şemayı `config.json` → `izinliSemalar` listesine ekleyin. |

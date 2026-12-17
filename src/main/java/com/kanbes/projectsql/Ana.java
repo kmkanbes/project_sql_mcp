@@ -40,10 +40,17 @@ public final class Ana {
         String config = null;
         String kontrol = null;
         boolean http = false;
+        String tokenKomutu = null;
         Integer port = null;
         for (int i = 0; i < args.length; i++) {
             if (args[i].equals("--config") && i + 1 < args.length) {
                 config = args[++i];
+            } else if (args[i].equals("--token-olustur") || args[i].equals("--token-yenile")) {
+                if (tokenKomutu != null) {
+                    System.err.println("Tek token komutu verin.");
+                    System.exit(2);
+                }
+                tokenKomutu = args[i];
             } else if (args[i].equals("--http")) {
                 http = true;
             } else if (args[i].equals("--port") && i + 1 < args.length && args[i+1].matches("[0-9]{1,5}")) {
@@ -51,7 +58,7 @@ public final class Ana {
             } else if (args[i].equals("--kontrol")) {
                 kontrol = i + 1 < args.length && !args[i + 1].startsWith("--") ? args[++i] : "";
             } else {
-                System.err.println("Kullanim: java -jar project-sql-mcp.jar [--config yol] [--kontrol [hedef] | --http [--port 8091]]");
+                System.err.println("Kullanim: java -jar project-sql-mcp.jar [--config yol] [--token-olustur | --token-yenile | --kontrol [hedef] | --http [--port 8091]]");
                 System.exit(2);
             }
         }
@@ -60,17 +67,30 @@ public final class Ana {
             System.exit(2);
         }
         Path dosya = Ayarlar.dosyaBul(config);
+        if (tokenKomutu != null && (http || kontrol != null)) {
+            System.err.println("Token komutunu tek basina calistirin.");
+            System.exit(2);
+        }
+        if (http || tokenKomutu != null) {
+            try {
+                if ("--token-yenile".equals(tokenKomutu)) HttpTokenServisi.yenile(dosya);
+                else HttpTokenServisi.okuVeyaOlustur(dosya);
+            } catch (IOException | SecurityException | UnsupportedOperationException e) {
+                System.err.println("config.json, project-sql-token.txt ve dosya izinlerini kontrol edin.");
+                System.exit(2);
+                return;
+            }
+            if (tokenKomutu != null) {
+                System.out.println("Token dosyasi: " + HttpTokenServisi.dosya(dosya));
+                return;
+            }
+        }
         SorguServisi servis = new SorguServisi(dosya);
         if (kontrol != null) {
             System.exit(komutSatiriKontrolu(servis, kontrol));
         }
         if (http) {
-            String token = System.getenv("PROJECT_SQL_HTTP_TOKEN");
-            if (token == null || token.isBlank()) {
-                System.err.println("PROJECT_SQL_HTTP_TOKEN ayarlanmali.");
-                System.exit(2);
-            }
-            var controller = new SqlRestController(port == null ? 8091 : port, token,
+            var controller = new SqlRestController(port == null ? 8091 : port, dosya,
                     araclar(servis, McpJsonDefaults.getMapper()), TALIMAT);
             Runtime.getRuntime().addShutdownHook(new Thread(controller::close));
             controller.baslat();

@@ -4,6 +4,65 @@ PostgreSQL ve Sybase veritabanlarını kodlama asistanına **yalnız okuma** iç
 
 [stdio ve HTTP ile bağlanma (OpenCode 2.5.1 ile denendi)](BAGLANTI.md) · [OpenCode örnekleri ve REST kullanımı](OPENCODE.md)
 
+## HTTP token yönetimi
+
+Stdio için token gerekmez. HTTP MCP ve REST aynı yerel tokenı kullanır. İlk HTTP açılışında Java, etkin `config.json` dosyasının yanına `project-sql-token.txt` oluşturur. Dosya varsa içeriğini korur. Sunucu her istekte dosyayı yeniden okur. Önceden kullanılan `PROJECT_SQL_HTTP_TOKEN` ortam değişkenine artık bakılmaz.
+
+### İlk kurulum ve Java komutları
+
+Proje dizininde `config.json` hazır olmalıdır. İlk komut isteğe bağlıdır. Mevcut tokenı değiştirmeden dosyanın yolunu gösterir. İkinci komut sunucuyu başlatır.
+
+```powershell
+java -jar build/libs/project-sql-mcp.jar --config config.json --token-olustur
+java -jar build/libs/project-sql-mcp.jar --config config.json --http --port 8091
+```
+
+Tokenı değiştirmek veya bozuk dosyayı yenilemek için ayrı bir terminalde şu komutu çalıştırın.
+
+```powershell
+java -jar build/libs/project-sql-mcp.jar --config config.json --token-yenile
+```
+
+Java komutları veritabanına bağlanmaz. Token dosyası 64 karakterlik gizli bir değer içerir. Paylaşmayın, günlük veya Git kaydına eklemeyin. Özel bir `--config` dizini kullanıyorsanız o dizinin erişim ve Git ayarlarını da kontrol edin.
+
+### REST üzerinden yenileme
+
+Sunucu çalışırken `POST /api/token/yenile` geçerli Bearer token ve boş JSON nesnesi ister. Aşağıdaki PowerShell örneğini token dosyasının bulunduğu klasörde çalıştırın.
+
+```powershell
+$tokenPath = (Resolve-Path './project-sql-token.txt').Path
+$headers = @{ Authorization = "Bearer $(Get-Content -Raw -LiteralPath $tokenPath)" }
+Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8091/api/token/yenile' -Headers $headers -ContentType 'application/json' -Body '{}'
+$headers = @{ Authorization = "Bearer $(Get-Content -Raw -LiteralPath $tokenPath)" }
+```
+
+Başarı yanıtı `{"yenilendi":true}` olur. Yeni değer yalnızca yerel dosyaya yazılır. Eski token sonraki isteklerde 401 alır. Geçerli token elinizde yoksa Java komutunu kullanın. Dosya bozuksa sunucu erişimi reddeder.
+
+### OpenCode 2.x ayarını elle ekleme
+
+Önce token dosyasını oluşturun. OpenCode projenizdeki `opencode.jsonc` içinde `mcp.servers` altına aşağıdaki `project-sql` kaydını ekleyin. Örnekteki `D:/deneme` yolunu token dosyasının gerçek klasörüyle değiştirin. Mevcut sunucu kayıtlarını koruyun.
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "project-sql": {
+        "type": "remote",
+        "url": "http://127.0.0.1:8091/mcp",
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {file:D:/deneme/project-sql-token.txt}"
+        }
+      }
+    }
+  }
+}
+```
+
+Token yenilendiğinde OpenCode'u yeniden açıp `opencode mcp list` ile bağlantıyı kontrol edin. Java uygulaması OpenCode ayarlarını değiştirmez.
+
+[OpenCode dosya değişkenleri](https://opencode.ai/docs/config/#file-contents)
+
 ## Şema kataloğu ve tablo detayları
 
 Her iki servis de varsayılan olarak yalnızca JSON bilgi döndürür. `kaydet: true` verirsen yerel dosya üretir ve özet döner. Erişim denetimi ve mevcut denetim günlüğü her iki modda da çalışır.

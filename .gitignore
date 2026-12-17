@@ -12,3 +12,5 @@ token.txt
 .env
 .env.*
 !.env.example
+project-sql-token.txt
+.project-sql-token-*.tmp
