@@ -1,0 +1,14 @@
+.gradle/
+build/
+gunluk/
+ciktilar/
+libs/*.jar
+# Parola icerir; sablonu config.ornek.json
+config.json
+iliskiler.json
+.idea/
+*.iml
+token.txt
+.env
+.env.*
+!.env.example

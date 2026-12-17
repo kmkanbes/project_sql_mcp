@@ -1,0 +1,75 @@
+plugins {
+    id 'java'
+}
+
+group = 'com.kanbes'
+version = '0.1.0'
+
+repositories {
+    // Is yerinde ic depo (Nexus/Artifactory) kullaniliyorsa diger projelerdeki "maven { url ... }" blogunu buraya koy.
+    mavenCentral()
+}
+
+dependencies {
+    if (file('libs/parquet-format-structures-1.15.2.jar').exists()) {
+        implementation files('libs/parquet-format-structures-1.15.2.jar')
+    } else {
+        implementation('org.apache.parquet:parquet-format-structures:1.15.2') { transitive = false }
+    }
+    implementation 'io.modelcontextprotocol.sdk:mcp:2.2.1'
+    implementation 'tools.jackson.core:jackson-databind:3.2.1'
+
+    // PostgreSQL
+    implementation 'org.postgresql:postgresql:42.7.15'
+
+    // Sybase: jConnect yoksa kullanilan acik kaynak surucu
+    implementation 'net.sourceforge.jtds:jtds:1.3.1'
+
+    // Sybase jConnect: jar'i libs klasorune koy, asagidaki satirin yorumunu kaldir, "gradlew jar" calistir.
+    // Jar projeye girince sunucu Sybase icin kendiliginden jConnect kullanir (config.json "surucu": "otomatik").
+    // implementation files('libs/jconn4.jar')
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.14.1'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation 'com.h2database:h2:2.5.252'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+    options.compilerArgs << '-Xlint:all,-serial'
+}
+
+// Tek dosya: build/libs/project-sql-mcp.jar (tum bagimliliklar icinde; calistirmak icin yalniz Java 21 gerekir)
+tasks.named('jar', Jar) {
+    archiveFileName = 'project-sql-mcp.jar'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    manifest {
+        attributes 'Main-Class': 'com.kanbes.projectsql.Ana', 'Implementation-Version': project.version
+    }
+    from {
+        configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
+    }
+    exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'module-info.class', 'META-INF/versions/*/module-info.class'
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    dependsOn 'jar' // uctan uca test gercek jar'i baslatir
+    systemProperty 'projectsql.jar', layout.buildDirectory.file('libs/project-sql-mcp.jar').get().asFile.path
+    systemProperty 'projectsql.kok', projectDir.path
+    testLogging {
+        events 'failed', 'skipped'
+        exceptionFormat = 'full'
+    }
+    afterSuite { s, r ->
+        if (s.parent == null) {
+            println "Testler: ${r.testCount} toplam, ${r.successfulTestCount} gecti, ${r.failedTestCount} kaldi, ${r.skippedTestCount} atlandi"
+        }
+    }
+}

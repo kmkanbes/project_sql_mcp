@@ -1,0 +1,72 @@
+{
+  // Yorum satiri yazilabilir. Dosya her cagrida yeniden okunur; degisiklik icin yeniden baslatmak gerekmez.
+  "varsayilanHedef": "postgre",
+
+  "hedefler": {
+    // url: İsteğe bağlı JDBC adresi. Boşsa adres, port ve veritabani kullanılır.
+    // parolaOrtam: Parola boşsa okunacak ortam değişkeninin adı. Örnek: PROJECT_SQL_PG_PASSWORD
+    // izinliTablolar boşsa izinli şemalardaki tüm uygun tablolar kapsanır.
+    // yasakTablolar önceliklidir. Örnek: ["public.gecici_*"]
+    // izinliFonksiyonlar yalnızca denetlenmiş, salt okunur fonksiyonlar içindir.
+    // ozellikler: JDBC sürücüsüne iletilecek ek bağlantı özellikleri.
+    "postgre": {
+      "tur": "postgresql",
+      "url": "",
+      "adres": "",
+      "port": 5432,
+      "veritabani": "",
+      "kullanici": "",
+      "parola": "",
+      "parolaOrtam": "",
+      "sema": "public",
+      "izinliSemalar": ["public"],
+      "izinliTablolar": [],
+      "yasakTablolar": [],
+      "izinliFonksiyonlar": [],
+      "disTablolar": false,
+      "rol": "otomatik",
+      "ozellikler": {}
+    },
+    "sybase": {
+      "tur": "sybase",
+      "url": "",
+      "adres": "",
+      "port": 5000,
+      "veritabani": "",
+      "kullanici": "",
+      "parola": "",
+      "parolaOrtam": "",
+      "sema": "dbo",
+      "izinliSemalar": ["dbo"],
+      "izinliTablolar": [],
+      "yasakTablolar": [],
+      "izinliFonksiyonlar": [],
+      "surucu": "otomatik",
+      "ozellikler": {}
+    }
+  },
+
+  "sinirlar": {
+    // sql_sorgula için varsayılan ve en yüksek satır sayısı. Şema aktarımını sınırlamaz.
+    "varsayilanSatir": 100,
+    "enFazlaSatir": 1000,
+    // Sırasıyla sonuç, tek hücre ve gelen SQL metni için karakter sınırları.
+    "enFazlaKarakter": 40000,
+    "enFazlaHucreKarakter": 2000,
+    "enFazlaSqlKarakter": 20000,
+    "zamanAsimiSaniye": 30,
+    "baglantiZamanAsimiSaniye": 10,
+    // PostgreSQL tahmini plan maliyeti. 0 ise maliyet sınırı uygulanmaz.
+    "enFazlaPlanMaliyeti": 0
+  },
+
+  // Kolon adinda (buyuk/kucuk harf farketmez) aranan regex'ler. Eslesen kolonlar maskelenir.
+  "hassasKolonlar": [
+    "parola", "sifre", "passw", "(^|_)pwd($|_)", "secret", "api_?key", "private_?key", "(^|_)token$",
+    "access_?token", "credential", "tckn", "tc_?(kimlik|no)", "kimlik_?no", "iban", "kart_?no", "card_?n(o|umber)", "cvv"
+  ],
+  // Yukaridakilere uysa da maskelenmeyecek kolonlarin tam adlari
+  "hassasOlmayanKolonlar": [],
+
+  "denetim": { "acik": true, "dosya": "gunluk/denetim.jsonl" }
+}

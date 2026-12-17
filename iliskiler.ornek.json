@@ -1,0 +1,15 @@
+{
+  "hedefler": {
+    "pg": [
+      {
+        "ad": "siparis_musteri",
+        "kaynak": {"sema": "public", "ad": "siparis"},
+        "referans": {"sema": "public", "ad": "musteri"},
+        "kolonlar": [
+          {"kolon": "firma_id", "referansKolon": "firma_id"},
+          {"kolon": "musteri_id", "referansKolon": "id"}
+        ]
+      }
+    ]
+  }
+}
